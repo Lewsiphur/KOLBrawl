@@ -76,3 +76,8 @@ Copy stages/ftx-arena.js, then edit its data block plus build()/hazard. Register
       node tools/render-previews.mjs frankdgods hero   # previews/frankdgods-hero.png
       node tools/render-previews.mjs frankdgods glb    # characters/frankdgods/frankdgods.glb
 
+
+## v3.1.1: FrankDGods fix
+- FrankDGods skin lightened to a fair complexion to match his real look. Everything else is unchanged.
+- Roster handle corrected to @frankdegods (the real X account).
+- Rebuilt characters/frankdgods/frankdgods.glb and re-rendered previews/frankdgods-hero.png.

@@ -39,7 +39,7 @@ export const ROSTER = [
   },
   {
     // PLACEHOLDER kit: special + ultimate are TODO (generic orb toss + generic slam). Built with characters/common/toy.js.
-    id: 'frankdgods', name: 'FrankDGods', short: 'FRANK', handle: '@FrankDGods', portrait: 'assets/frankdgods-pfp.jpg', color: '#FF7FB0',
+    id: 'frankdgods', name: 'FrankDGods', short: 'FRANK', handle: '@frankdegods', portrait: 'assets/frankdgods-pfp.jpg', color: '#FF7FB0',
     module: './frankdgods/frankdgods.js', placeholder: true,
     scale: 0.9, height: 2.6, hurt: { y: 1.25, r: 1.0 },
     stats: { weight: 100, walk: 7.6, air: 6.4, accel: 50, jump: 15.2, doubleJump: 13.2, gravity: 37, maxFall: 17.5 },
