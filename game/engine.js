@@ -38,6 +38,11 @@ function makeProjectileMesh(kind) {
   } else if (kind === 'validator') { // Raj Gokal: a glowing violet validator cube with a teal edge
     const m = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.36, 0.36), new THREE.MeshStandardMaterial({ color: 0x8F5BFF, emissive: 0x5a2cd0, emissiveIntensity: 1.0, roughness: 0.3 }));
     const e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), new THREE.LineBasicMaterial({ color: 0x3FE0C8 })); m.add(e); m.rotation.set(0.5, 0.6, 0); g.add(m);
+  } else if (kind === 'note') { // Bandit: a glowing music note
+    const nm = new THREE.MeshStandardMaterial({ color: 0xC9A6FF, emissive: 0x8a5cff, emissiveIntensity: 0.9, roughness: 0.3 });
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 10), nm); head.scale.set(1.2, 0.85, 0.7); head.position.set(-0.08, -0.18, 0); g.add(head);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.5, 8), nm); stem.position.set(0.07, 0.05, 0); g.add(stem);
+    const flag = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.08, 0.05), nm); flag.position.set(0.16, 0.26, 0); flag.rotation.z = -0.4; g.add(flag);
   } else g.add(new THREE.Mesh(new THREE.SphereGeometry(0.4, 16, 12), new THREE.MeshBasicMaterial({ color: 0x9ffff0 })));
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   return g;
