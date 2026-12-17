@@ -126,3 +126,7 @@ Engine / rig additions (backwards compatible; Rex and Frisk unchanged):
 - Toly's cap: thick extruded brim with a real dad-hat arch and droop, brows tucked under the brim, crown hugs the forehead (no skin gap), and a larger "BP26" decal wrapping the left side panel.
 
 Tools: `node tools/test-fighters.mjs [align|func|match|all] [ids]` (headless checks, prints page errors), `node tools/render-ultimates.mjs [sheet|pick|hero|video|all] [ids]`.
+
+## v3.5.1: Rex vs FrankDGods gameplay clip
+- `previews/rex-vs-frankdgods-v3.5.mp4`: 30.4s, 1280x720 H.264 yuv420p faststart, 2-stock CPU match on FTX Arena (seed 4). Rex uses Headset Slap, Neck Whip and Burger Toss, FrankDGods trades hits back, and at t=26 a director gives Rex the finisher and sets FrankDGods to 80%. Drive-Thru Liquidation hits at 27.28s and KOs FrankDGods' last stock at 27.98s, then GAME! / LEWTENANT REX WINS.
+- Tool: `node tools/render-rex-vs-frank.mjs [seed=4] [stage=ftx-arena] [tailSeconds=2.4]` (set `CRF` to change quality).
