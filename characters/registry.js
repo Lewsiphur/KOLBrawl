@@ -281,6 +281,28 @@ export const ROSTER = [
       damage: 30, base: 26, growth: 0.12, angle: 55, range: 10, radius: 3.2, targeted: true, impactLocal: [0, 0, 0], fxSpace: 'world',
       cam: [[0, 7, 0.6, 0], [0.8, 9, 1.8, 0], [1.4, 10.5, 1.2, 0.55], [1.8, 9.5, 0.4, 0.85]] },
   },
+  {
+    id: 'easy-eats-bodega', name: 'Easy Eats Bodega', short: 'EASY EATS', handle: '@NotSoEasyMoney', portrait: 'assets/easy-eats-bodega-pfp.jpg', color: '#F2C230',
+    module: './easy-eats-bodega/easy-eats-bodega.js', viewer: { hero: { target: 1.65, r: 7.2, h: 2.4 } },
+    scale: 0.9, height: 2.6, hurt: { y: 1.25, r: 1.0 },
+    stats: { weight: 98, walk: 7.7, air: 6.5, accel: 50, jump: 15.3, doubleJump: 13.3, gravity: 37, maxFall: 17.5 },
+    moves: {
+      jab: { type: 'melee', name: 'Paw Swat', startup: 5, active: 4, recovery: 10, damage: 4, angle: 40, base: 6, growth: 0.05, lunge: 0.2,
+        hitbox: { x: 1.1, y: 1.15, r: 0.85 }, limb: 'handR',
+        windup: { armR: [-0.5, 0, -0.8], spine: [-0.1, -0.35, 0] }, pose: { armR: [-1.8, 0, 0.2], spine: [0.3, 0.45, 0], root: [0, 0.25, 0], head: [0.15, -0.25, 0] }, follow: { armR: [-1.2, 0, 0.3], spine: [0.2, 0.3, 0], root: [0, 0.15, 0] } },
+      smash: { type: 'melee', name: 'Bodega Bonk', startup: 12, active: 5, recovery: 21, damage: 12.5, angle: 42, base: 9, growth: 0.12, lunge: 0.45,
+        hitbox: { x: 1.75, y: 1.1, r: 0.95 }, limb: 'head',
+        windup: { spine: [-0.4, 0, 0], head: [-0.4, 0, 0], root: [-0.1, 0, 0], armL: [0.3, 0, 0.4], armR: [0.3, 0, -0.4] },
+        pose: { spine: [0.6, 0, 0], head: [0.45, 0, 0], root: [0.25, 0, 0], armL: [0.5, 0, 0.6], armR: [0.5, 0, -0.6], legR: [0.5, 0, 0] }, follow: { spine: [0.35, 0, 0], head: [0.2, 0, 0], root: [0.1, 0, 0] } },
+      special: { type: 'projectile', name: 'Bodega Bag', startup: 10, active: 1, recovery: 18, damage: 7, angle: 35, base: 7, growth: 0.07,
+        speed: 13, life: 1.2, spawn: { x: 1.0, y: 1.6 }, r: 0.45, mesh: 'bag',
+        windup: { armR: [-2.4, 0, -0.2], spine: [-0.15, 0, 0], head: [-0.2, 0, 0] }, pose: { armR: [-1.3, 0, 0.3], spine: [0.3, 0, 0] }, follow: { armR: [-0.8, 0, 0.4], spine: [0.15, 0, 0] } },
+    },
+    // Bodega Run: happy pant -> dash with a takeout haul -> tosses a giant bodega bag that bursts into snacks over the target
+    finisher: { name: 'Bodega Run', title: 'EASY EATS!', titleColor: '#F2C230', duration: 3.2, impact: 1.8,
+      damage: 30, base: 26, growth: 0.12, angle: 48, range: 10, radius: 3.2, targeted: true, impactLocal: [0, 0, 0], fxSpace: 'world',
+      cam: [[0, 7, 0.6, 0], [0.8, 9, 1.8, 0], [1.4, 10.5, 1.2, 0.55], [1.8, 9.5, 0.4, 0.85]] },
+  },
 ];
 export const getFighter = (id) => ROSTER.find((f) => f.id === id) || ROSTER[0];
 export const loadFighterModule = (entry) => import(new URL(entry.module, import.meta.url).href);

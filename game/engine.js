@@ -53,6 +53,9 @@ function makeProjectileMesh(kind) {
     g.add(new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.5, 0.3), rm));
     for (const sy of [1, -1]) { const k = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.24, 6), wm); k.position.y = sy * 0.36; g.add(k); }
     g.rotation.z = 0.3;
+  } else if (kind === 'bag') { // Easy Eats Bodega: a brown paper takeout bag
+    g.add(new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.5, 0.26), new THREE.MeshStandardMaterial({ color: 0xC8965A, roughness: 0.85 })));
+    const fl = new THREE.Mesh(new THREE.BoxGeometry(0.43, 0.09, 0.27), new THREE.MeshStandardMaterial({ color: 0xB5824A, roughness: 0.85 })); fl.position.y = 0.23; g.add(fl);
   } else g.add(new THREE.Mesh(new THREE.SphereGeometry(0.4, 16, 12), new THREE.MeshBasicMaterial({ color: 0x9ffff0 })));
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   return g;

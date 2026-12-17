@@ -179,3 +179,8 @@ Tools: `node tools/test-fighters.mjs [align|func|match|all] [ids]` (headless che
 - Moves: Hype Jab, Candle Slam, special Dump Candle (throws a small red candlestick; new 'candle' projectile mesh in game/engine.js). Ultimate: Red Candle Dump -> "DUMPED!" (hypes up pumping his arms, leaps as red candles rain down, then slams as a huge red candle crashes onto the target with a downward-arrow burst).
 - Portrait: assets/bitcoin-little-pump-pfp.png, cropped from his hero render.
 - Registered in characters/registry.js, so he is selectable in play.html and via index.html?char=bitcoin-little-pump.
+
+## v3.14.0: Easy Eats Bodega
+- New fighter **Easy Eats Bodega** (@NotSoEasyMoney; picture from /workspace/kol-brawl/notsoeasymoney-pfp.jpg, copied to assets/easy-eats-bodega-pfp.jpg): characters/easy-eats-bodega/easy-eats-bodega.js, characters/easy-eats-bodega/easy-eats-bodega.glb, hero at previews/easy-eats-bodega-hero.png. Built with the shared toy builder: a fluffy white cartoon dog with floppy ears, big blue eyes, a black nose and tongue out, wearing a yellow Hawaiian shirt with red and blue flowers and blue pants.
+- Moves: Paw Swat, Bodega Bonk, special Bodega Bag (throws a brown paper takeout bag; new 'bag' projectile mesh in game/engine.js). Ultimate: Bodega Run -> "EASY EATS!" (happy pant, a spin dash, then tosses a giant bodega bag that bursts into snacks over the target).
+- Registered in characters/registry.js, so he is selectable in play.html and via index.html?char=easy-eats-bodega.
