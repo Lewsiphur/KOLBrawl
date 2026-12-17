@@ -18,15 +18,17 @@ function tolyExtras(K) {
   const hg = new THREE.Group(); hg.rotation.set(-0.12, 0, 0.04); hg.position.set(0, 0.1, -0.04); h.add(hg);
   mesh(new THREE.SphereGeometry(0.55, 40, 22, 0, Math.PI * 2, 0, Math.PI * 0.5), hat, hg, [0, 0.62, -0.02], [0, 0, 0], [1.0, 0.82, 1.0], 0.025);
   mesh(new THREE.SphereGeometry(0.04, 12, 8), hat, hg, [0, 1.07, -0.02]);
-  // curved brim: a shallow partial cylinder, front half, bent down at the tip
-  const brim = mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.03, 36, 1, false, -Math.PI * 0.5 - 0.25, Math.PI + 0.5), hat, hg, [0, 0.64, 0.2], [0.1, 0, 0], [1.0, 1, 1.15], 0.03);
+  // curved brim: front half-disc whose surface droops toward the tip and sides (dad-hat curve)
+  const bg = new THREE.CylinderGeometry(0.5, 0.5, 0.03, 40, 1, false, -Math.PI * 0.5 - 0.3, Math.PI + 0.6);
+  { const pos = bg.attributes.position; for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), z = pos.getZ(i); const rr = Math.hypot(x, z) / 0.5; const fwd = Math.max(0, z / 0.5); pos.setY(i, pos.getY(i) - 0.2 * rr * rr * (0.35 + 0.65 * fwd) - 0.05 * rr * rr * (x / 0.5) ** 2); } bg.computeVertexNormals(); }
+  const brim = mesh(bg, hat, hg, [0, 0.71, 0.2], [0.06, 0, 0], [1.0, 1, 1.2], 0.03);
   // panel seams
   for (let i = 0; i < 6; i++) { const a2 = (i / 6) * Math.PI * 2; mesh(new THREE.TorusGeometry(0.552, 0.006, 6, 30, Math.PI * 0.5), mat(0x2a2a34), hg, [0, 0.62, -0.02], [0, a2, 0], [1.0, 0.82, 1.0]); }
   // "BP26" on the side of the crown (character's left, +X), light grey
   const txt = canvasTex(256, 96, (g) => { g.clearRect(0, 0, 256, 96); g.fillStyle = '#d8dce6'; g.font = 'italic 900 70px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('BP26', 128, 52); });
-  const tm = new THREE.MeshBasicMaterial({ map: txt, transparent: true, depthWrite: false });
-  const side = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.556, 0.24, 24, 1, true, -0.1, 0.8), tm);
-  side.scale.set(1.0, 1, 1.0); side.position.set(0, 0.8, -0.02); side.rotation.z = -0.05; hg.add(side);
+  const tm = new THREE.MeshBasicMaterial({ map: txt, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+  const side = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.12), tm);
+  side.position.set(0.515, 0.8, -0.02); side.rotation.set(0, Math.PI / 2, -0.05); hg.add(side);
   // yellow bandana mask: wrapped fabric covering nose/mouth, pointed drape down the neck
   mesh(new THREE.SphereGeometry(0.53, 40, 16, Math.PI * 0.5 - 1.35, 2.7, Math.PI * 0.55, Math.PI * 0.3), yellow, h, [0, 0.5, 0.01], [0, 0, 0], [1.0, 1.06, 0.98], 0.03);
   mesh(new THREE.SphereGeometry(0.37, 32, 14, Math.PI * 0.5 - 1.3, 2.6, Math.PI * 0.38, Math.PI * 0.5), yellow, h, [0, 0.27, 0.13], [0.2, 0, 0], [1.05, 0.82, 1.02]);

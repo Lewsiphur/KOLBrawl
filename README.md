@@ -97,3 +97,7 @@ Copy stages/ftx-arena.js, then edit its data block plus build()/hazard. Register
 - Original vinyl-toy caricature: short dark buzz cut with a clean hairline, thick dark brows, short trimmed beard along the jaw and chin, mustache, toothy half-smile, steel-blue hoodie with a hood and white drawstrings over a black tee, white sneakers.
 - Placeholder special ("TODO Special") and ultimate ("TODO Ultimate" / "ULTIMATE!"). Flagged placeholder: true. Selectable in play.html and the viewer (index.html?char=loshmi).
 - characters/common/toy.js gained a 'short' hair style (buzz cut with a clean hairline, optional fade).
+
+## v3.2.2: Toly cap text
+- "BP26" moved from the front of Toly's cap to the side panel of the crown (his left, +X), so it reads at an angle in the hero shot. The brim now has a stronger dad-hat curve (droops toward the tip and sides).
+- Rebuilt characters/toly/toly.glb and re-rendered previews/toly-hero.png.
