@@ -10,8 +10,8 @@ function macyExtras(K) {
   const { mat, mesh, nodes, sph, cap, tube } = K, h = nodes.head, hn = nodes.hair, sp = nodes.spine;
   // ---- huge expressive half-lidded bright green eyes with bold dark outlines ----
   const whiteM = mat(0xFFFFFF, { roughness: 0.18, clearcoat: 1.0 });
-  const greenM = mat(0x4EC458, { roughness: 0.22, clearcoat: 0.95 });
-  const greenDk = mat(0x2D8A38, { roughness: 0.25, clearcoat: 0.9 });
+  const greenM = mat(0x3DB4F5, { roughness: 0.22, clearcoat: 0.95 });
+  const greenDk = mat(0x1E7FD0, { roughness: 0.25, clearcoat: 0.9 });
   const pupilM = mat(0x101016, { roughness: 0.12, clearcoat: 1.0 });
   const inkM = mat(0x14141A, { roughness: 0.35, clearcoat: 0.4 });
   const shineM = mat(0xFFFFFF, { emissive: 0xFFFFFF, emissiveIntensity: 1.0, roughness: 0.1 });
@@ -69,7 +69,7 @@ function macyExtras(K) {
   }
 
   // ---- olive-taupe sleeveless tank top trim + casual slate-denim shorts + sneaker accents ----
-  const tankTrim = mat(0x6E6951, { roughness: 0.72, clearcoat: 0.1 });
+  const tankTrim = mat(0x4FA6DE, { roughness: 0.72, clearcoat: 0.1 });
   const skinM = K.M.skin;
   // clean scoop neck skin patch + tank trim ring + snug shoulder armhole trim
   mesh(sph(0.15, 20, 14), skinM, sp, [0, 0.64, 0.15], [0.2, 0, 0], [1.0, 0.48, 0.55]);
@@ -157,7 +157,7 @@ function makeChibiHero(suitHex, hairHex, style) {
   const eyeC = m(suitHex, { emissive: suitHex, emissiveIntensity: 0.45, roughness: 0.15 });
   const addM = (geo, mat, p, r = [0, 0, 0], s = [1, 1, 1]) => { const o = new THREE.Mesh(geo, mat); o.position.set(...p); o.rotation.set(...r); o.scale.set(...s); g.add(o); return o; };
   // flying horizontal superhero pose (local +Z = flight direction)
-  const body = new THREE.Group(); body.rotation.x = Math.PI * 0.42; g.add(body);
+  const body = new THREE.Group(); body.rotation.x = 0.12; g.add(body); // v3.19.1: upright flying pose
   addM(new THREE.SphereGeometry(0.26, 20, 14), skin, [0, 0.28, 0]); // big chibi head
   addM(new THREE.SphereGeometry(0.27, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), hair, [0, 0.3, -0.02], [-0.45, 0, 0]); // hair cap
   if (style === 0) { // pink: high ponytail + cute ribbon bow
@@ -184,7 +184,7 @@ function makeChibiHero(suitHex, hairHex, style) {
     addM(new THREE.CapsuleGeometry(0.045, 0.14, 6, 10), wht, [sx * 0.07, -0.26, -0.02], [-0.2, 0, 0]);
     addM(new THREE.SphereGeometry(0.052, 10, 8), blk, [sx * 0.07, -0.35, -0.03]);
   }
-  return g;
+  const wrap = new THREE.Group(); wrap.add(g); wrap.userData.inner = g; return wrap;
 }
 
 function finisherFX(scene, character, K) {
@@ -207,7 +207,7 @@ function finisherFX(scene, character, K) {
   const ribbons = COLS.map((c) => {
     const arr = [];
     for (let j = 0; j < SEG; j++) {
-      const s = 0.24 * (1 - j / SEG * 0.65);
+      const s = 0.17 * (1 - j / SEG * 0.6);
       const m = new THREE.Mesh(new THREE.SphereGeometry(s, 10, 8), add(c, 0.72 * (1 - j / SEG * 0.75)));
       m.visible = false; group.add(m); arr.push(m);
     }
@@ -233,8 +233,8 @@ function finisherFX(scene, character, K) {
     const lane = (idx - 1); // -1, 0, +1
     const env = Math.sin(u * Math.PI);
     const x = x0 + (tx - x0) * u + dir * Math.sin(u * Math.PI * 2 + idx * 2.1) * 0.55 * env * sc;
-    const y = y0 + (ty - y0) * u + (1.5 + lane * 1.15) * env * sc + Math.sin(u * Math.PI * 3 + idx * 2.09) * 0.55 * env * sc;
-    const z = 0.6 + lane * 0.65 * env + Math.cos(u * Math.PI * 2 + idx * 2.09) * 0.4 * env;
+    const y = y0 + (ty - y0) * u + (1.35 + lane * 1.55) * env * sc + Math.sin(u * Math.PI * 3 + idx * 2.09) * 0.45 * env * sc;
+    const z = 1.3 + lane * 0.55 * env + Math.cos(u * Math.PI * 2 + idx * 2.09) * 0.25 * env;
     return [x, y, z];
   }
 
@@ -242,8 +242,8 @@ function finisherFX(scene, character, K) {
     brushWrist(character);
     const on = ft >= 0 && ft < DUR; group.visible = on;
     if (!on) return { shake: 0, flash: 0 };
-    const F = K.frame(ctx), b = F.b, sc = F.sc, dir = F.fx;
-    const tg = F.tg || { x: b.x + dir * 5 * sc, y: b.y, z: 0 };
+    const F = K.frame(character, ctx), b = F.base, sc = F.scale, dir = F.fx;
+    const tg = F.tgt;
     const after = ft - IMP;
 
     // 1. Brush summoning arcs around Macy (t = 0.35 .. 1.35)
@@ -262,32 +262,58 @@ function finisherFX(scene, character, K) {
     const t0 = 0.85, flightDur = IMP - t0;
     const x0 = b.x + dir * 0.4 * sc, y0 = b.y + 1.5 * sc, tx = tg.x, ty = tg.y + 1.1 * sc;
     const uHead = (ft - t0) / flightDur;
-    const trioOn = uHead > 0 && ft < IMP + 0.5;
+    // v3.19.1 choreography: the shared finisher camera holds a close-up on Macy until ~1.5s, then whips to the target.
+    // So the trio first swirls around Macy in view (summon), then streaks to the target as the camera follows, and
+    // bursts apart past the target after impact.
+    const TA = 0.85, TB = 1.54;
+    const sm = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
+    const trioOn = ft >= TA && ft < IMP + 0.5;
+    const orbit = (i, t) => {
+      const lane = i - 1;
+      const a0 = -0.4 + i * 2.094 + (t - TA) * 5.2;
+      const grow = sm((t - TA) / 0.22);
+      const R = (1.3 + 0.12 * lane) * (0.35 + 0.65 * grow);
+      return [b.x + dir * (0.35 + Math.cos(a0) * R * 1.15) * sc, b.y + (1.5 + lane * 0.18 + Math.sin(a0) * 0.8) * sc, 1.7 + Math.sin(a0) * 0.45];
+    };
+    const path = (i, t) => {
+      if (t <= TB) return orbit(i, Math.max(TA, t));
+      const lane = i - 1;
+      const [sx, sy, sz] = orbit(i, TB);
+      const u = Math.min(1, (t - TB) / (IMP - TB));
+      const e = u * u * (3 - 2 * u) * 0.35 + u * 0.65;
+      const env = Math.sin(u * Math.PI);
+      const ex = tg.x - dir * 1.05 * sc, ey = tg.y + (1.55 + lane * 0.72) * sc, ez = 2.35 + lane * 0.2;
+      const x = sx + (ex - sx) * e + dir * Math.sin(u * Math.PI * 2 + i * 2.1) * 0.25 * env * sc;
+      const y = sy + (ey - sy) * e + 0.75 * env * sc + lane * 0.25 * env * sc + Math.sin(u * Math.PI * 2.5 + i * 2.09) * 0.2 * env * sc;
+      const z = sz + (ez - sz) * e;
+      if (t <= IMP + 0.2) return [x, y, z];
+      const ov = t - IMP - 0.2; // burst apart past the target, up and outward
+      return [ex + dir * ov * 5.5 * sc, ey + (lane * 2.6 + 2.0) * ov * sc, ez + ov * 0.6];
+    };
     heroes.forEach((h, i) => {
-      const showH = trioOn && uHead <= 1.28;
+      const overs = Math.max(0, ft - IMP);
+      const showH = trioOn && overs < 0.48;
       h.visible = showH;
       if (showH) {
-        const u = Math.min(1.28, uHead);
-        const [hx, hy, hz] = heroPos(i, Math.min(1, u), x0, y0, tx, ty, dir, sc);
-        const overs = Math.max(0, u - 1);
-        const ox = hx + dir * overs * 4.5 * sc, oy = hy + (i - 1) * overs * 2.5 * sc + overs * 2.2 * sc, oz = hz;
-        const [px, py, pz] = heroPos(i, Math.max(0, Math.min(1, u) - 0.04), x0, y0, tx, ty, dir, sc);
+        const [ox, oy, oz] = path(i, ft);
+        const [px] = path(i, ft - 0.04);
         h.position.set(ox, oy, oz);
-        h.lookAt(ox + (ox - px), oy + (oy - py), oz + (oz - pz));
-        const pop = Math.min(1, uHead * 6) * (overs > 0 ? Math.max(0, 1 - overs / 0.28) : 1);
-        h.scale.setScalar(sc * 1.05 * pop);
+        h.quaternion.identity();
+        const vx = ox - px;
+        h.userData.inner.rotation.set(0, dir * (ft > TB ? 0.62 : 0.28) + Math.max(-0.2, Math.min(0.2, vx * 0.3)), dir * (ft > TB ? -0.12 : 0.05));
+        const pop = sm((ft - TA) / 0.16) * (overs > 0.2 ? Math.max(0, 1 - (overs - 0.2) / 0.28) : 1);
+        h.scale.setScalar(sc * 1.22 * pop);
       }
       ribbons[i].forEach((rb, j) => {
-        const u = uHead - j * 0.032;
-        const vis = trioOn && u > 0 && u < 1.15;
+        const t = ft - (j + 2.2) * 0.022;
+        const vis = trioOn && t > TA + 0.02 && ft < IMP + 0.42;
         rb.visible = vis;
         if (vis) {
-          const [rx, ry, rz] = heroPos(i, Math.min(1, u), x0, y0, tx, ty, dir, sc);
-          const ov = Math.max(0, u - 1);
-          rb.position.set(rx + dir * ov * 4.5 * sc, ry + (i - 1) * ov * 2.5 * sc + ov * 2.2 * sc, rz);
-          const fade = Math.max(0, 1 - Math.max(0, ft - IMP) / 0.45);
-          rb.scale.setScalar(sc * (1 + 0.3 * Math.sin(ft * 20 + j)) * fade);
-          rb.material.opacity = 0.65 * (1 - j / SEG * 0.75) * fade;
+          const [rx, ry, rz] = path(i, t);
+          rb.position.set(rx, ry, rz - 0.12);
+          const fade = Math.max(0, 1 - Math.max(0, ft - IMP) / 0.42);
+          rb.scale.setScalar(sc * (0.9 + 0.2 * Math.sin(ft * 20 + j)) * fade);
+          rb.material.opacity = 0.62 * (1 - j / SEG * 0.8) * fade;
         }
       });
     });
@@ -297,15 +323,15 @@ function finisherFX(scene, character, K) {
     burst.visible = bu > 0 && bu < 1;
     if (burst.visible) {
       burst.position.set(tx, ty, tg.z + 0.2);
-      burst.scale.setScalar(sc * (0.6 + 2.8 * ease(bu)));
-      burst.material.opacity = 0.55 * (1 - bu);
+      burst.scale.setScalar(sc * (0.5 + 2.0 * ease(bu)));
+      burst.material.opacity = 0.38 * (1 - bu);
     }
     rings.forEach((r, i) => {
       const u = (after - i * 0.08) / 0.65;
       r.visible = u > 0 && u < 1;
       if (r.visible) {
         r.position.set(tg.x, tg.y + 0.1 + i * 0.15, tg.z);
-        r.scale.setScalar((0.5 + 6.5 * ease(u)) * sc);
+        r.scale.setScalar((0.5 + 5.2 * ease(u)) * sc);
         r.material.opacity = 0.75 * (1 - u);
       }
     });
@@ -334,7 +360,7 @@ const F = makeToyFighter({
   id: 'macy', name: 'Macy', handle: '', seed: 63, finisherName: 'Powerpuff Trio', impact: IMP, duration: DUR, swagger: 0.95,
   colors: {
     skin: 0xEADAD0, hair: 0xFFF07A, brow: 0xC9B44A,
-    top: 0x8A8366, pants: 0xEADAD0, shoe: 0xF5F5F7, sole: 0xD8DCE4, accent: 0xFF6EC7,
+    top: 0x7EC8F5, pants: 0xEADAD0, shoe: 0xF5F5F7, sole: 0xD8DCE4, accent: 0xFF6EC7,
     eye: 0xFFFFFF, pupil: 0x101016, mouth: 0x14141A,
   },
   sleeve: 0xEADAD0, cuffs: false, hair: 'none', topStyle: 'tee',
