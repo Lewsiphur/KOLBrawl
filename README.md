@@ -81,3 +81,9 @@ Copy stages/ftx-arena.js, then edit its data block plus build()/hazard. Register
 - FrankDGods skin lightened to a fair complexion to match his real look. Everything else is unchanged.
 - Roster handle corrected to @frankdegods (the real X account).
 - Rebuilt characters/frankdgods/frankdgods.glb and re-rendered previews/frankdgods-hero.png.
+
+## v3.2: Toly
+- New fighter **Toly** (@toly; picture from /workspace/kol-brawl/toly-pfp.jpg, copied to assets/toly-pfp.jpg): characters/toly/toly.js, characters/toly/toly.glb, hero at previews/toly-hero.png.
+- Original vinyl-toy caricature built with characters/common/toy.js: black bucket hat, yellow bandana mask over nose/mouth with a pointed drape, messy dark hair with violet fringe, purple eyes, black techwear jacket with collar flares and a harness strap with small neon tabs. No Solana "S" mark, logo or text.
+- Placeholder special ("TODO Special", generic orb toss) and ultimate ("TODO Ultimate" / "ULTIMATE!", generic leap-slam). Flagged placeholder: true.
+- Selectable in play.html and the viewer (index.html?char=toly).
