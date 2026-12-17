@@ -20,6 +20,15 @@ function makeProjectileMesh(kind) {
     g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.08, 18), std(0xFFC72C)).translateY(0.03));
     g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.12, 18), std(0x5A2E14)).translateY(-0.06));
     g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.36, 0.12, 18), std(0xE9A23B)).translateY(-0.18));
+  } else if (kind === 'beads') { // FrankDGods: a rolling loop of glossy beads
+    const cols = [0xF7F2EA, 0xFF7FB0, 0x4FD6C8];
+    for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2; const b = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), new THREE.MeshPhysicalMaterial({ color: cols[i % 3], roughness: 0.2, clearcoat: 1 })); b.position.set(Math.cos(a) * 0.3, Math.sin(a) * 0.3, 0); g.add(b); }
+  } else if (kind === 'blocks') { // Toly: a tiny glowing transaction block
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.34, 0.34), new THREE.MeshStandardMaterial({ color: 0x8a5cff, emissive: 0x5a2cff, emissiveIntensity: 1.2, roughness: 0.3 }));
+    const e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), new THREE.LineBasicMaterial({ color: 0x5ff6e0 })); m.add(e); g.add(m);
+  } else if (kind === 'halo') { // Vo: a thrown golden halo
+    const m = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.07, 10, 32), new THREE.MeshStandardMaterial({ color: 0xF2B33A, emissive: 0xE08A10, emissiveIntensity: 1.0, roughness: 0.25, metalness: 0.4 }));
+    m.rotation.y = Math.PI / 2; g.add(m); g.userData.flat = true;
   } else g.add(new THREE.Mesh(new THREE.SphereGeometry(0.4, 16, 12), new THREE.MeshBasicMaterial({ color: 0x9ffff0 })));
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   return g;
@@ -54,6 +63,11 @@ class Fighter {
   startFinisher(inp) {
     const g = this.game; if (inp.x) this.facing = Math.sign(inp.x);
     this.hasFinisher = false; this.state = 'finisher'; this.finT = 0; this.finHit = false; this.attack = null; this.vx = this.vy = 0;
+    const opp = g.fighters.filter((o) => o !== this && o.state !== 'dead' && o.state !== 'respawn').sort((a, b) => Math.hypot(a.x - this.x, a.y - this.y) - Math.hypot(b.x - this.x, b.y - this.y))[0];
+    const fin = this.entry.finisher, reach = fin.range || 9;
+    this.finX0 = this.x;
+    if (opp && Math.hypot(opp.x - this.x, opp.y - this.y) < reach * 1.6) { this.finTarget = { x: opp.x, y: opp.y }; if (fin.targeted || fin.travel) this.facing = Math.sign(opp.x - this.x) || this.facing; }
+    else this.finTarget = { x: this.x + this.facing * Math.min(5, reach * 0.6), y: this.y };
     g.cinematic = this; g.hype = 1;
   }
   step(inp) {
@@ -63,6 +77,8 @@ class Fighter {
     if (this.state === 'respawn') { this.respawnT -= DT; if (this.respawnT <= 0 || inp.x || inp.jump) { this.state = 'air'; this.grounded = false; this.vy = 0; } return; }
     if (this.state === 'finisher') {
       this.finT += DT; const fin = this.entry.finisher;
+      if (fin.travel && this.finTarget) { const tv = fin.travel, u = clamp((this.finT - tv.t0) / (tv.t1 - tv.t0), 0, 1), e = u * u * (3 - 2 * u);
+        const end = this.finTarget.x - Math.sign(this.finTarget.x - this.finX0 || this.facing) * (tv.stop ?? 1.2); this.x = this.finX0 + (end - this.finX0) * e; }
       if (!this.finHit && this.finT >= fin.impact) { this.finHit = true; g.finisherImpact(this); }
       if (this.finT >= fin.duration) { this.state = this.grounded ? 'idle' : 'air'; if (g.cinematic === this) g.cinematic = null; this.invuln = 0.5; }
       return;
@@ -76,7 +92,7 @@ class Fighter {
     if (this.attack) {
       control = false; const a = this.attack, m = a.move; a.frame++;
       const activeStart = m.startup, activeEnd = m.startup + m.active;
-      if (m.type === 'dash' && a.frame >= activeStart && a.frame < activeEnd) { this.vx = this.facing * m.dashSpeed; this.vy = 0; }
+      if (m.type === 'dash' && a.frame >= activeStart && a.frame < activeEnd) { this.vx = this.facing * m.dashSpeed; this.vy = m.dashVy || 0; if (m.dashVy) this.grounded = false; }
       if (m.type === 'dash' && a.frame === activeEnd) this.vx *= 0.2;
       if (a.frame >= activeStart && a.frame < activeEnd) {
         if (m.type === 'projectile') { if (!a.spawned) { a.spawned = true; g.spawnProjectile(this, m); } }
@@ -148,22 +164,33 @@ class Fighter {
     let clip = 'idle', lt = this.animT;
     if (this.state === 'run') clip = 'run';
     else if (this.state === 'air' || this.state === 'respawn') { clip = 'jump'; lt = 0.55 + 0.05 * Math.sin(this.animT * 3); }
-    else if (this.state === 'hitstun') { clip = 'jump'; lt = 0.3; }
+    else if (this.state === 'hitstun') { const ht = this.game.t - this.lastHitT;
+      if (this.actions.tumble && (this.launchV || 0) > 15 && ht > 0.12) { clip = 'tumble'; lt = ht; }
+      else if (this.actions.hit) { clip = 'hit'; lt = ht; }
+      else { clip = 'jump'; lt = 0.3; } }
     else if (this.state === 'finisher') { clip = 'finisher'; lt = this.finT; }
     else if (this.state === 'attack') { clip = this.grounded ? 'idle' : 'jump'; lt = this.grounded ? this.animT : 0.55; }
     this.poseClip(clip, lt);
-    if (clip !== 'finisher') {
+    const ownRoot = clip === 'finisher' || clip === 'hit' || clip === 'tumble';
+    if (!ownRoot) {
       const y = clip === 'jump' ? rest.pos.y : root.position.y;
       root.position.set(rest.pos.x, y, rest.pos.z); root.quaternion.identity(); root.scale.copy(rest.scl);
       if (clip !== 'jump') root.rotation.copy(ch.rest.root.rot);
     }
-    if (this.state === 'hitstun') { root.rotation.x = -0.55; root.rotation.z = 0.25 * Math.sin(this.animT * 20); }
+    if (this.state === 'hitstun' && !ownRoot) { root.rotation.x = -0.55; root.rotation.z = 0.25 * Math.sin(this.animT * 20); }
     if (this.attack) {
-      const a = this.attack, m = a.move, f = a.frame; let w = 0, set = m.pose;
-      if (f < m.startup) { w = f / m.startup; if (m.windup) set = m.windup; else w *= 0.35; }
-      else if (f < m.startup + m.active) w = 1;
-      else w = Math.max(0, 1 - (f - m.startup - m.active) / Math.max(1, m.recovery));
-      for (const [k, r] of Object.entries(set || {})) { const o = n[k]; if (!o) continue; o.rotation.x += r[0] * w; o.rotation.y += r[1] * w; o.rotation.z += r[2] * w; }
+      // layered move pose: windup (anticipation) -> pose (strike, held through active) -> follow (follow-through) -> back to base
+      const a = this.attack, m = a.move, f = a.frame, sm = (u) => u * u * (3 - 2 * u); const layers = [];
+      if (f < m.startup) { const u = sm(f / Math.max(1, m.startup)); if (m.windup) layers.push([m.windup, u]); else layers.push([m.pose, u * 0.35]); }
+      else if (f < m.startup + m.active) layers.push([m.pose, 1]);
+      else { const u = (f - m.startup - m.active) / Math.max(1, m.recovery);
+        if (m.follow) { if (u < 0.35) { const k = sm(u / 0.35); layers.push([m.pose, 1 - k], [m.follow, k]); } else layers.push([m.follow, 1 - sm((u - 0.35) / 0.65)]); }
+        else layers.push([m.pose, Math.max(0, 1 - u)]); }
+      let lw = 0;
+      for (const [set, w] of layers) { if (set === m.pose || set === m.follow) lw += w * (set === m.pose ? 1 : 0.6);
+        for (const [k, r] of Object.entries(set || {})) { const o = n[k]; if (!o) continue; o.rotation.x += r[0] * w; o.rotation.y += r[1] * w; o.rotation.z += r[2] * w; } }
+      if (m.lunge) root.position.z += m.lunge * lw;
+      if (m.hop) root.position.y += m.hop * lw;
     }
     // ghost hooks (characters that export fxState)
     if (this.mod.fxState && this.ch.setGhost) {
@@ -176,7 +203,7 @@ class Fighter {
     }
     this.container.updateMatrixWorld(true);
     if (this.entry.finisher.fxSpace === 'local') { const gr = this.fx.group; gr.position.copy(this.container.position); gr.quaternion.copy(this.container.quaternion); gr.scale.copy(this.container.scale); gr.updateMatrixWorld(true); }
-    const r = this.fx.update(this.state === 'finisher' ? this.finT : -1);
+    const r = this.fx.update(this.state === 'finisher' ? this.finT : -1, { x: this.x, y: this.y, facing: this.facing, yaw: this.yaw, scale: this.entry.scale || 1, target: this.finTarget || null, game: this.game });
     this.aura.visible = this.hasFinisher && this.state !== 'dead';
     if (this.aura.visible) { const t = this.game.t; this.aura.position.set(this.x, this.y + this.entry.height * 0.5, 0); this.aura.scale.setScalar(this.entry.height * 0.75 * (1 + 0.06 * Math.sin(t * 12))); this.aura.material.color.setHSL((t * 0.6) % 1, 1, 0.6); }
     return r;
@@ -217,7 +244,7 @@ export class Game {
     this.opts = Object.assign({ stage: 'ftx-arena', fighters: ['rex', 'frisk'], cpu: [false, true], stocks: 3, seed: 1, percents: [0, 0], director: null, orbs: true, autoHazards: true, idle: false }, opts);
     const o = this.opts;
     this.rng = mulberry32(o.seed); this.t = 0; this.frameCount = 0; this.hitstop = 0; this.shakeA = 0; this.hype = 0; this.over = false; this.overT = 0;
-    this.cinematic = null; this.projectiles = []; this.orb = null; this.orbNext = 5; this.danger = []; this.events = (o.director || []).slice().sort((a, b) => a.t - b.t);
+    this.cinematic = null; this.camHold = null; this.projectiles = []; this.orb = null; this.orbNext = 5; this.danger = []; this.events = (o.director || []).slice().sort((a, b) => a.t - b.t);
     const scene = new THREE.Scene(); this.scene = scene;
     const pm = new THREE.PMREMGenerator(this.renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.5;
     const lights = { hemi: new THREE.HemisphereLight(0xffffff, 0x7fa8d0, 1.2), key: new THREE.DirectionalLight(0xfff4e6, 2.4), fill: new THREE.DirectionalLight(0xdbeeff, 0.8), rim: new THREE.DirectionalLight(0xffffff, 1.3) };
@@ -241,7 +268,7 @@ export class Game {
     const v = (mv.base + mv.growth * p * (1 + mv.damage / 20)) * (100 / vic.entry.stats.weight);
     const a = (mv.angle * Math.PI) / 180;
     vic.vx = Math.cos(a) * v * dirX; vic.vy = Math.sin(a) * v; vic.grounded = false; vic.y += 0.02; vic.attack = null;
-    vic.hitstun = 0.12 + v * 0.013; vic.state = 'hitstun'; vic.facing = -dirX || vic.facing; vic.lastHitT = this.t;
+    vic.hitstun = 0.12 + v * 0.013; vic.launchV = v; vic.state = 'hitstun'; vic.facing = -dirX || vic.facing; vic.lastHitT = this.t;
     this.hitstop = Math.max(this.hitstop, Math.min(0.22, 0.04 + mv.damage * 0.006));
     const col = att ? PCOL[att.idx] : 0xffe14a;
     this.vfx.hitSpark(vic.x - dirX * 0.3, vic.y + vic.entry.hurt.y, col, 0.6 + mv.damage * 0.06);
@@ -256,18 +283,25 @@ export class Game {
     if (this.orb && !a.hit.has(this.orb) && Math.hypot(this.orb.x - hx, this.orb.y - hy) < m.hitbox.r + 0.9) { a.hit.add(this.orb); this.orb.hit(att); }
   }
   spawnProjectile(att, m) {
-    const mesh = makeProjectileMesh(m.mesh); this.scene.add(mesh);
-    this.projectiles.push({ owner: att, m, x: att.x + att.facing * m.spawn.x, y: att.y + m.spawn.y, vx: att.facing * m.speed, life: m.life, mesh, hit: new Set() });
+    const n = m.count || 1;
+    for (let i = 0; i < n; i++) {
+      const mesh = makeProjectileMesh(m.mesh); this.scene.add(mesh);
+      const dy = n > 1 ? ((i % 2) ? 0.28 : -0.22) : 0;
+      this.projectiles.push({ owner: att, m, x: att.x + att.facing * (m.spawn.x - i * (m.gap || 0.8)), y: att.y + m.spawn.y + dy, vx: att.facing * m.speed, life: m.life + i * (m.gap || 0.8) / m.speed, mesh, hit: new Set() });
+    }
   }
   finisherImpact(att) {
     const fin = att.entry.finisher;
     const [lx, ly, lz] = fin.impactLocal, sc = att.entry.scale || 1, yaw = att.facing * (Math.PI / 2 - 0.5);
-    const c = { x: att.x + (Math.sin(yaw) * lz + Math.cos(yaw) * lx) * sc, y: att.y + ly * sc };
+    let c = { x: att.x + (Math.sin(yaw) * lz + Math.cos(yaw) * lx) * sc, y: att.y + ly * sc }, rad = fin.range;
+    if ((fin.targeted || fin.travel) && att.finTarget) { c = { x: att.finTarget.x, y: att.finTarget.y }; rad = fin.radius || 3.2; }
     if (this.cinematic === att) this.cinematic = null;
+    if (fin.cam) this.camHold = { f: att, until: this.t + (fin.camHold ?? 0.4) }; // keep the finisher's camera beat briefly on the impact
     this.hud.title(fin.title, fin.titleColor); this.hud.flash(1); this.shake(1.3);
     for (const v of this.fighters) {
       if (v === att || v.state === 'dead' || v.state === 'respawn') continue;
-      if (Math.hypot(v.x - c.x, v.y - c.y) < fin.range) this.hitFighter(att, v, fin, Math.sign(v.x - c.x) || att.facing);
+      // directional finishers (fin.dir) always launch away from the attacker
+      if (Math.hypot(v.x - c.x, v.y - c.y) < rad) this.hitFighter(att, v, fin, fin.targeted || fin.travel ? (Math.sign(v.x - att.x) || att.facing) : (Math.sign(v.x - c.x) || att.facing));
     }
     this.hitstop = 0.15;
   }
@@ -318,8 +352,16 @@ export class Game {
   }
   updateCamera(snap) {
     const c = this.stage.camera, cam = this.cam; let tx, ty, td;
-    const fin = this.cinematic;
-    if (fin) { tx = fin.x; ty = fin.y + 1.6; td = 14; }
+    const fin = this.cinematic || (this.camHold && this.t < this.camHold.until && this.camHold.f.state === 'finisher' ? this.camHold.f : null);
+    if (fin) {
+      const keys = fin.entry.finisher.cam;
+      if (keys && fin.finTarget) { // per-fighter camera beat: [t, distance, yOffset, weightTowardTarget]
+        const ft = fin.finT; let i = 0; while (i < keys.length - 1 && keys[i + 1][0] <= ft) i++;
+        const k0 = keys[i], k1 = keys[Math.min(i + 1, keys.length - 1)]; const u0 = k1[0] > k0[0] ? clamp((ft - k0[0]) / (k1[0] - k0[0]), 0, 1) : 0, u = u0 * u0 * (3 - 2 * u0);
+        const L = (j) => k0[j] + (k1[j] - k0[j]) * u, w = L(3);
+        tx = fin.x + (fin.finTarget.x - fin.x) * w; ty = fin.y + (fin.finTarget.y - fin.y) * w + 1.6 + L(2); td = L(1);
+      } else { tx = fin.x; ty = fin.y + 1.6; td = 14; }
+    }
     else {
       const pts = this.fighters.filter((f) => f.state !== 'dead').map((f) => [f.x, f.y + 1.4]);
       if (!pts.length) pts.push([cam.x, cam.y]);
@@ -329,7 +371,7 @@ export class Game {
       const tanH = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
       td = clamp(Math.max(((maxX - minX) / 2 + 6) / (tanH * this.camera.aspect), ((maxY - minY) / 2 + 4.5) / tanH), c.minDist, c.maxDist);
     }
-    const k = snap ? 1 : 1 - Math.exp(-DT * 4);
+    const k = snap ? 1 : 1 - Math.exp(-DT * (fin && fin.entry.finisher.cam ? 7 : 4));
     cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k; cam.d += (td - cam.d) * k;
   }
   render(w, h) {
@@ -338,7 +380,7 @@ export class Game {
     let shake = this.shakeA * 0.35, flash = 0;
     for (const f of this.fighters) { const fr = f.present(); if (fr) { shake += fr.shake || 0; flash = Math.max(flash, fr.flash || 0); } }
     if (this.orb) this.orb.present();
-    for (const p of this.projectiles) { p.mesh.position.set(p.x, p.y, 0); p.mesh.rotation.z += 0.3; p.mesh.rotation.x = 0.5; }
+    for (const p of this.projectiles) { p.mesh.position.set(p.x, p.y, 0); if (p.mesh.userData.flat) { p.mesh.rotation.y += 0.35; p.mesh.rotation.x = 0.4; } else { p.mesh.rotation.z -= 0.3 * Math.sign(p.vx); p.mesh.rotation.x = 0.5; } }
     if (flash) this.hud.flash(flash);
     const cam = this.cam, f = this.frameCount;
     this.camera.position.set(cam.x + shake * Math.sin(f * 1.7), cam.y + 1.6 + shake * Math.sin(f * 2.3 + 1), cam.d);

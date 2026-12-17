@@ -112,6 +112,7 @@ window.KB = {
   step(n) { for (let i = 0; i < n; i++) game.step([]); return { t: game.t, over: game.over, p: game.fighters.map((f) => [Math.round(f.percent), f.stocks, f.state, f.hasFinisher]) }; },
   render(w, h) { game.render(w, h); },
   heroShot(w, h) { document.querySelector('.hud-panels').style.display = 'none'; document.querySelector('.hud-tags').style.display = 'none'; game.heroShot(w, h); },
+  get game() { return game; },
   state() { return { t: game.t, over: game.over, f: game.fighters.map((f) => ({ x: +f.x.toFixed(2), y: +f.y.toFixed(2), p: Math.round(f.percent), s: f.stocks, st: f.state, fin: f.hasFinisher })), orb: !!game.orb }; },
 };
 window.__ready = true;

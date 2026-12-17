@@ -12,7 +12,7 @@ export function canvasTex(w, h, draw) { const c = document.createElement('canvas
 
 export function makeToyFighter(spec) {
   const IMPACT = spec.impact || 1.0, DUR = spec.duration || 2.4;
-  const CHARACTER = { id: spec.id, name: spec.name, handle: spec.handle, game: 'KOL Brawl', finisher: spec.finisherName || 'TODO Ultimate', placeholderMoves: true };
+  const CHARACTER = { id: spec.id, name: spec.name, handle: spec.handle, game: 'KOL Brawl', finisher: spec.finisherName || 'TODO Ultimate', placeholderMoves: !spec.finisherPose };
 
   function build() {
     const c = Object.assign({ skin: 0xE8B896, hair: 0x3a2a1e, top: 0x666a72, pants: 0x2b2f3a, shoe: 0x1b1b20, sole: 0xf2f2f2, accent: 0xffc21a, eye: 0xffffff, pupil: 0x1a1410, brow: null, mouth: 0x5a1e22 }, spec.colors || {});
@@ -101,7 +101,7 @@ export function makeToyFighter(spec) {
     return ch;
   }
   function prepareExport(ch) { const parents = ch.outlines.map((o) => o.parent); ch.outlines.forEach((o) => o.parent.remove(o)); return () => ch.outlines.forEach((o, i) => parents[i].add(o)); }
-  function createFinisherFX(scene, character) { return genericFinisherFX(scene, character, spec, IMPACT, DUR); }
+  function createFinisherFX(scene, character) { return spec.finisherFX ? spec.finisherFX(scene, character, FXK, IMPACT, DUR) : genericFinisherFX(scene, character, spec, IMPACT, DUR); }
   return { CHARACTER, FINISHER_IMPACT: IMPACT, build, prepareExport, createFinisherFX };
 }
 
@@ -139,7 +139,7 @@ function buildHead(K, spec) {
   }
   // brows
   if (!f.noBrows) { const bg = cap(0.04 * (f.browW || 1), 0.2, 6, 12); const bt = f.browTilt || 0;
-    for (const sx of [1, -1]) mesh(bg, M.brow, head, [sx * ex, ey + 0.2 * (f.bigEyes ? 1.15 : 1), 0.44], [0.2, sx * 0.3, Math.PI / 2 + sx * (0.12 + bt)], [1, 1, 0.75]); }
+    for (const sx of [1, -1]) mesh(bg, M.brow, head, [sx * ex, ey + (f.browY ?? 0.2) * (f.bigEyes ? 1.15 : 1), 0.44 - (f.browIn || 0)], [0.2, sx * 0.3, Math.PI / 2 + sx * (0.12 + bt)], [1, 1, 0.75]); }
   // mouth
   const jaw = node('jaw', head, [f.mouthX || 0, f.mouthY ?? 0.26, 0.44]);
   if (f.smile) { mesh(new THREE.SphereGeometry(0.1, 24, 12, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5), M.mouth, jaw, [0, 0.02, 0], [0, 0, 0], [1.4 * f.smile, 0.9, 0.5], 0.06); mesh(new THREE.BoxGeometry(0.2 * f.smile, 0.035, 0.03), M.tooth, jaw, [0, 0.005, 0.03]); }
@@ -221,8 +221,18 @@ function poses(spec) {
         hips: { p: [0, -0.06 * Math.max(0, k), 0] }, spine: { r: [0.15 * k - 0.15 * air, 0, 0] }, head: { r: [0.15 * k - 0.2 * air, 0, 0] },
         legL: { r: [-0.8 * air + 0.3 * Math.max(0, k), 0, 0] }, legR: { r: [-0.3 * air + 0.3 * Math.max(0, k), 0, 0] },
         armL: { r: [-0.3 * air, 0, 1.4 * air] }, armR: { r: [-0.3 * air, 0, -1.4 * air] } }; } },
-    // PLACEHOLDER ultimate (TODO: design per character): charge crouch -> leap -> ground slam at IMPACT -> recover
-    finisher: { duration: DUR, fn(t) { const L = (k) => lerpKeys(k, t);
+    // hit reaction: snap back on contact (head + spine whip, arms fling, legs buckle), then settle toward a guarded curl
+    hit: { duration: 0.6, fn(t) { const k = lerpKeys([[0, 0.2], [0.05, 1.15], [0.18, 0.85], [0.6, 0.35]], t), wob = S(t * 38) * Math.max(0, 0.3 - t);
+      return { root: { p: [0, 0.14, -0.08 * k], r: [-0.45 * k, 0, 0.12 * wob], s: [1 - 0.08 * k + 0.06 * wob, 1 + 0.1 * k - 0.08 * wob, 1 - 0.08 * k] },
+        spine: { r: [-0.35 * k, 0, 0.1 * wob] }, neck: { r: [-0.2 * k, 0, 0] }, head: { r: [-0.4 * k, 0.15 * wob, 0.12 * k] }, jaw: { r: [0.45 * k, 0, 0] },
+        armL: { r: [-0.9 * k, 0, 1.0 * k] }, armR: { r: [-0.7 * k, 0, -1.2 * k] }, legL: { r: [0.5 * k, 0, 0.15 * k] }, legR: { r: [-0.35 * k, 0, -0.2 * k] } }; } },
+    // strong launch: tucked tumble spin (loops while flying)
+    tumble: { duration: 0.5, fn(t) { const a = -TAU * (t / 0.5);
+      return { root: { p: [0, 1.0, 0], r: [a, 0, 0.2], s: [1, 1, 1] }, spine: { r: [0.5, 0, 0] }, head: { r: [0.3, 0, 0] }, jaw: { r: [0.4, 0, 0] },
+        armL: { r: [-1.2, 0, 1.3] }, armR: { r: [-1.2, 0, -1.3] }, legL: { r: [-1.2, 0, 0.2] }, legR: { r: [-0.9, 0, -0.2] } }; } },
+    finisher: spec.finisherPose ? { duration: DUR, fn: (t) => spec.finisherPose(t, (k) => lerpKeys(k, t), { IMP, DUR, S, C, TAU, lerpKeys }) } :
+    // PLACEHOLDER ultimate (generic): charge crouch -> leap -> ground slam at IMPACT -> recover
+    { duration: DUR, fn(t) { const L = (k) => lerpKeys(k, t);
       const k = L([[0, 0], [IMP * 0.45, 1], [IMP * 0.6, -0.6], [IMP * 0.75, 0], [IMP, 1.2], [IMP + 0.15, -0.3], [IMP + 0.35, 0], [DUR, 0]]);
       const y = L([[0, 0.14], [IMP * 0.5, 0.05], [IMP * 0.8, 2.6], [IMP, 0.1], [DUR, 0.14]]);
       const arms = L([[0, 0], [IMP * 0.5, 0.6], [IMP * 0.8, 2.9], [IMP, 1.2], [IMP + 0.5, 1.0], [DUR - 0.3, 0], [DUR, 0]]);
@@ -259,6 +269,24 @@ function buildClips(nodes, rest, spec) {
   }
   return clips;
 }
+// ---------------- finisher FX kit shared by custom ultimates ----------------
+const _wp = new THREE.Vector3(), _q = new THREE.Quaternion(), _fw = new THREE.Vector3();
+export const FXK = {
+  THREE, S, C, TAU, lerpKeys, canvasTex,
+  add: (c, o = 1) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
+  flat: (c, o = 1) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide }),
+  clamp01: (x) => Math.max(0, Math.min(1, x)), win: (t, a, b) => (t - a) / (b - a), ease: (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); },
+  // where the fighter stands, which way it faces, and the finisher target (world space). Works in-game (ctx from the engine) and in the viewer (no ctx).
+  frame(character, ctx) {
+    const root = character.root; root.updateWorldMatrix(true, false); root.getWorldPosition(_wp); root.getWorldQuaternion(_q);
+    const base = { x: _wp.x, y: _wp.y - root.position.y * (ctx ? ctx.scale : 1), z: _wp.z };
+    let fx, fz;
+    if (ctx) { fx = Math.sign(ctx.facing) || 1; fz = 0; base.x = ctx.x; base.y = ctx.y; base.z = 0; }
+    else { _fw.set(0, 0, 1).applyQuaternion(_q); fx = _fw.x; fz = _fw.z; const l = Math.hypot(fx, fz) || 1; fx /= l; fz /= l; }
+    const tgt = ctx && ctx.target ? { x: ctx.target.x, y: ctx.target.y, z: 0 } : { x: base.x + 4.5, y: base.y, z: base.z + 0.8 }; // viewer: a virtual target to screen-right
+    return { base, fx, fz, tgt, scale: ctx ? ctx.scale : 1, inGame: !!ctx };
+  },
+};
 // ---------------- PLACEHOLDER ultimate VFX (TODO): charge aura + ground slam shockwave + light pillar ----------------
 function genericFinisherFX(scene, character, spec, IMP, DUR) {
   const col = new THREE.Color(spec.fxColor ?? (spec.colors && spec.colors.accent) ?? 0xffc21a);

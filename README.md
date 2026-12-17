@@ -107,3 +107,22 @@ Copy stages/ftx-arena.js, then edit its data block plus build()/hazard. Register
 - Original vinyl-toy caricature inspired by the PFP vibe: golden cartoon pup, long floppy ears, big brown eyes with lashes, cream muzzle with a black nose and gentle smile, cheek spots, floating golden halo, teal zip jacket with a white collar lining and pink/white diagonal stripes, white sneakers with pink soles. No Avalanche logo or branding.
 - Placeholder special ("TODO Special") and ultimate ("TODO Ultimate" / "ULTIMATE!"). Flagged placeholder: true. Selectable in play.html and the viewer (index.html?char=vo).
 - Roster entries can set viewer: { hero: {...} } to override the viewer's hero framing (Vo uses a wider framing so the halo fits).
+
+## v3.5: Full kits + original ultimates for FrankDGods, Toly, Loshmi, Vo
+All six fighters are now fully playable in play.html (no more placeholder kits). Previews: `previews/<id>-ultimate.png` (finisher hero frames) and `previews/ultimates-v3.5.mp4` (all four ultimates back to back, 1280x720 H.264).
+
+| Fighter | Jab | Smash | Special | Ultimate (callout) |
+|---|---|---|---|---|
+| FrankDGods | Bead Swipe | Drip Kick | Floor Price Roll: rolls a loop of beads along the floor that pops foes up | Floor Sweep ("SOLD OUT!"): smug lean-back, necklace flick, the beads sweep the floor to the target, mustache twirl, then an NFT-frame SOLD OUT stamp slams it |
+| Toly | Ping | Leader Kick | Tx Burst: three tiny transaction blocks (multi-hit) | Proof of History ("FINALIZED!"): levitates inside a spiral of glowing hash-timestamp ticks, snaps, and fires a high-throughput barrage of tiny tx blocks at the target (purple/teal, no logos) |
+| Loshmi | Hoodie Jab | Drawstring Uppercut (launches up) | Hood Rush: shoulder-charge dash | Road to 7 Figs ("SEVEN FIGS!"): pulls his hood up, a green candle chart rockets up behind him, he rides the top candle and drops a drawstring uppercut on the target |
+| Vo | Paw Pat | Halo Bonk | Halo Toss: throws a spinning golden halo | Good Boy Judgment ("HEAVENLY!"): his halo grows huge and spins, happy pup spin, then a halo-ring shockwave and a golden light beam slam down on the target |
+
+Engine / rig additions (backwards compatible; Rex and Frisk unchanged):
+- Moves can layer `windup` (anticipation) -> `pose` (strike) -> `follow` (follow-through) and add a root `lunge` / `hop`. Hitboxes for the four were measured against the striking limb at mid-active frames (`node tools/test-fighters.mjs align`).
+- Hit reactions: toy fighters ship `hit` (snap-back flinch) and `tumble` (launch spin) clips, used automatically in hitstun.
+- Finishers: `cam` camera beats ([t, distance, yOffset, weightTowardTarget], held ~0.4 s past impact), `targeted` (impact centred on the locked target), `travel` (dash to the target, used by Loshmi). FX receive the fighter/target context.
+- Projectiles: new `beads`, `blocks`, `halo` meshes and multi-shot `count`/`gap`. Dashes can take `dashVy`.
+- Toly's cap: thick extruded brim with a real dad-hat arch and droop, brows tucked under the brim, crown hugs the forehead (no skin gap), and a larger "BP26" decal wrapping the left side panel.
+
+Tools: `node tools/test-fighters.mjs [align|func|match|all] [ids]` (headless checks, prints page errors), `node tools/render-ultimates.mjs [sheet|pick|hero|video|all] [ids]`.
