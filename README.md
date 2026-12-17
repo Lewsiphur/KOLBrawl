@@ -130,3 +130,9 @@ Tools: `node tools/test-fighters.mjs [align|func|match|all] [ids]` (headless che
 ## v3.5.1: Rex vs FrankDGods gameplay clip
 - `previews/rex-vs-frankdgods-v3.5.mp4`: 30.4s, 1280x720 H.264 yuv420p faststart, 2-stock CPU match on FTX Arena (seed 4). Rex uses Headset Slap, Neck Whip and Burger Toss, FrankDGods trades hits back, and at t=26 a director gives Rex the finisher and sets FrankDGods to 80%. Drive-Thru Liquidation hits at 27.28s and KOs FrankDGods' last stock at 27.98s, then GAME! / LEWTENANT REX WINS.
 - Tool: `node tools/render-rex-vs-frank.mjs [seed=4] [stage=ftx-arena] [tailSeconds=2.4]` (set `CRF` to change quality).
+
+## v3.5.2: Polish pass
+- **Impact flash:** the finisher impact no longer whites out the screen. `HUD.flash` now draws a partial, colored vignette pulse (capped at ~42% opacity, clear center), tinted with the finisher's title color (`game/hud.js`, `game/hud.css`, `game/engine.js`). Re-rendered `previews/*-ultimate.png`.
+- **CPU specials:** `game/ai.js` uses specials at sensible ranges on a cooldown: projectiles at mid range (3-10.5), ground-rolling beads a bit closer and only when level (2.6-8.5), dashes to close distance from mid range (3-8).
+- **Simultaneous last-stock KO:** the match result is decided once at the end of each step (`game/engine.js`), so same-frame KOs are all counted. If nobody is left, the HUD shows "DRAW!" / "NOBODY WINS" (`game/hud.js`).
+- **Finisher camera:** shared beat for all six fighters (`game/engine.js` updateCamera): eased push-in to a close-up on the attacker over the first ~0.5s, hold through the windup, fast whip to the target just before impact, 0.3s hold on the hit, then the camera follows the launched victim until ~0.9s after the KO. The old per-fighter `finisher.cam` keys are no longer used. New clip: `previews/ultimates-v3.5.2.mp4`.

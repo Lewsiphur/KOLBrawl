@@ -1,5 +1,5 @@
 .hud{position:fixed;inset:0;pointer-events:none;font-family:'Arial Black',Impact,system-ui,sans-serif;overflow:hidden}
-.hud-flash{position:absolute;inset:0;background:#fff;opacity:0}
+.hud-flash{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 32%,#fff4d6 100%);opacity:0}
 .hud-panels{position:absolute;left:0;right:0;bottom:2.2vh;display:flex;justify-content:center;gap:6vw}
 .pp{position:relative;display:flex;align-items:center;gap:1vh;background:linear-gradient(90deg,rgba(10,10,20,.85),rgba(10,10,20,.55));border:.4vh solid var(--tc);border-radius:1.6vh;padding:.8vh 2vh .8vh .8vh;transform:skewX(-8deg);min-width:30vh}
 .pp>img{width:9vh;height:9vh;border-radius:1.2vh;border:.35vh solid #111;object-fit:cover}

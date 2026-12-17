@@ -68,7 +68,7 @@ class Fighter {
     this.finX0 = this.x;
     if (opp && Math.hypot(opp.x - this.x, opp.y - this.y) < reach * 1.6) { this.finTarget = { x: opp.x, y: opp.y }; if (fin.targeted || fin.travel) this.facing = Math.sign(opp.x - this.x) || this.facing; }
     else this.finTarget = { x: this.x + this.facing * Math.min(5, reach * 0.6), y: this.y };
-    g.cinematic = this; g.hype = 1;
+    this.finVictim = opp || null; this.camD0 = null; g.cinematic = this; g.finFollow = null; g.hype = 1;
   }
   step(inp) {
     const g = this.game, st = this.entry.stats;
@@ -244,7 +244,7 @@ export class Game {
     this.opts = Object.assign({ stage: 'ftx-arena', fighters: ['rex', 'frisk'], cpu: [false, true], stocks: 3, seed: 1, percents: [0, 0], director: null, orbs: true, autoHazards: true, idle: false }, opts);
     const o = this.opts;
     this.rng = mulberry32(o.seed); this.t = 0; this.frameCount = 0; this.hitstop = 0; this.shakeA = 0; this.hype = 0; this.over = false; this.overT = 0;
-    this.cinematic = null; this.camHold = null; this.projectiles = []; this.orb = null; this.orbNext = 5; this.danger = []; this.events = (o.director || []).slice().sort((a, b) => a.t - b.t);
+    this.cinematic = null; this.camHold = null; this.finFollow = null; this.projectiles = []; this.orb = null; this.orbNext = 5; this.danger = []; this.events = (o.director || []).slice().sort((a, b) => a.t - b.t);
     const scene = new THREE.Scene(); this.scene = scene;
     const pm = new THREE.PMREMGenerator(this.renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.5;
     const lights = { hemi: new THREE.HemisphereLight(0xffffff, 0x7fa8d0, 1.2), key: new THREE.DirectionalLight(0xfff4e6, 2.4), fill: new THREE.DirectionalLight(0xdbeeff, 0.8), rim: new THREE.DirectionalLight(0xffffff, 1.3) };
@@ -296,8 +296,9 @@ export class Game {
     let c = { x: att.x + (Math.sin(yaw) * lz + Math.cos(yaw) * lx) * sc, y: att.y + ly * sc }, rad = fin.range;
     if ((fin.targeted || fin.travel) && att.finTarget) { c = { x: att.finTarget.x, y: att.finTarget.y }; rad = fin.radius || 3.2; }
     if (this.cinematic === att) this.cinematic = null;
-    if (fin.cam) this.camHold = { f: att, until: this.t + (fin.camHold ?? 0.4) }; // keep the finisher's camera beat briefly on the impact
-    this.hud.title(fin.title, fin.titleColor); this.hud.flash(1); this.shake(1.3);
+    this.camHold = { f: att, until: this.t + 0.3 }; // v3.5.2: brief hold on the hit for every finisher
+    this.finFollow = { att, vic: att.finVictim && att.finVictim !== att ? att.finVictim : null, t0: this.t, until: this.t + 3.0 }; // then follow the launched victim so the KO stays on screen
+    this.hud.title(fin.title, fin.titleColor); this.hud.flash(0.8, fin.titleColor); this.shake(1.3);
     for (const v of this.fighters) {
       if (v === att || v.state === 'dead' || v.state === 'respawn') continue;
       // directional finishers (fin.dir) always launch away from the attacker
@@ -313,8 +314,7 @@ export class Game {
     this.vfx.explosion(ex, ey, dx || (f.vx > 0 ? -1 : 1) * 0.3, dy, PCOL[f.idx]); this.shake(1.2); this.hud.flash(0.35); this.hype = 1;
     f.stocks--; f.state = 'dead'; f.respawnT = 1.6; f.hasFinisher = false; f.attack = null; f.hitstun = 0; f.vx = f.vy = 0; f.x = clamp(f.x, b.left, b.right); f.y = clamp(f.y, b.bottom, b.top);
     if (this.cinematic === f) this.cinematic = null;
-    const alive = this.fighters.filter((o) => o.stocks > 0);
-    if (alive.length <= 1 && !this.over) { this.over = true; this.overT = this.t; this.hud.gameOver(alive[0] ? alive[0].entry.name : ''); }
+
   }
   runDirector() {
     while (this.events.length && this.events[0].t <= this.t) {
@@ -346,23 +346,49 @@ export class Game {
       }
     }
     if (!this.cinematic) this.stageRt.update(DT, this);
+    if (!this.over) { // v3.5.2: resolve the match after every ring-out this frame; nobody left = draw
+      const alive = this.fighters.filter((o) => o.stocks > 0);
+      if (alive.length <= 1 && this.fighters.length > 1) { this.over = true; this.overT = this.t; this.hud.gameOver(alive.length === 1 ? alive[0].entry.name : null); }
+    }
     this.vfx.update(DT); this.updateCamera(false);
     this.shakeA *= 0.88; this.hype *= 0.985;
     this.t += DT; this.frameCount++;
   }
   updateCamera(snap) {
-    const c = this.stage.camera, cam = this.cam; let tx, ty, td;
-    const fin = this.cinematic || (this.camHold && this.t < this.camHold.until && this.camHold.f.state === 'finisher' ? this.camHold.f : null);
+    const c = this.stage.camera, cam = this.cam; let tx, ty, td, rate = 4, hard = false;
+    const ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+    const fin = this.cinematic && this.cinematic.state === 'finisher' && !this.cinematic.finHit ? this.cinematic : null;
+    const hold = !fin && this.camHold && this.t < this.camHold.until ? this.camHold.f : null;
+    const fol = !fin && !hold && this.finFollow && this.t < this.finFollow.until ? this.finFollow : null;
     if (fin) {
-      const keys = fin.entry.finisher.cam;
-      if (keys && fin.finTarget) { // per-fighter camera beat: [t, distance, yOffset, weightTowardTarget]
-        const ft = fin.finT; let i = 0; while (i < keys.length - 1 && keys[i + 1][0] <= ft) i++;
-        const k0 = keys[i], k1 = keys[Math.min(i + 1, keys.length - 1)]; const u0 = k1[0] > k0[0] ? clamp((ft - k0[0]) / (k1[0] - k0[0]), 0, 1) : 0, u = u0 * u0 * (3 - 2 * u0);
-        const L = (j) => k0[j] + (k1[j] - k0[j]) * u, w = L(3);
-        tx = fin.x + (fin.finTarget.x - fin.x) * w; ty = fin.y + (fin.finTarget.y - fin.y) * w + 1.6 + L(2); td = L(1);
-      } else { tx = fin.x; ty = fin.y + 1.6; td = 14; }
+      // v3.5.2 shared finisher beat: eased push-in to a close-up on the attacker over the first ~0.5s, hold through the windup,
+      // then a fast whip to the target just before impact. Same timing/intensity for every fighter.
+      const ft = fin.finT, I = fin.entry.finisher.impact;
+      if (fin.camD0 == null || ft < DT * 1.5) { fin.camD0 = cam.d; }
+      const CLOSE = 6.0;
+      td = fin.camD0 + (CLOSE - fin.camD0) * ease(ft / 0.5);
+      tx = fin.x; ty = fin.y + 1.9;
+      const wEnd = Math.max(0.62, I - 0.05), wStart = Math.max(0.55, wEnd - 0.25);
+      const tg = fin.finTarget;
+      if (tg && ft > wStart) {
+        const w = ease((ft - wStart) / (wEnd - wStart));
+        tx += (tg.x - tx) * w; ty += (tg.y + 1.6 - ty) * w; td += (8.5 - td) * w;
+      }
+      rate = 14;
+    } else if (hold) {
+      const tg = hold.finTarget; tx = tg ? tg.x : hold.x; ty = (tg ? tg.y : hold.y) + 1.6; td = 8.5; rate = 12;
+    } else if (fol && fol.vic) {
+      // follow the launched victim (and keep the attacker loosely in view) until it is KO'd or lands
+      const v = fol.vic, a = fol.att;
+      if (v.state === 'dead') { if (fol.deadT == null) fol.deadT = this.t; if (this.t - fol.deadT > 0.9) { this.finFollow = null; } }
+      else if (this.t - fol.t0 > 0.8 && v.grounded && Math.abs(v.vx) < 2) this.finFollow = null;
+      if (this.finFollow) {
+        tx = v.x; ty = v.y + 1.8; // centred on the victim; no stage clamp, it may be out past the stage edges
+        td = 17;
+        rate = 16;
+      }
     }
-    else {
+    if (tx == null) {
       const pts = this.fighters.filter((f) => f.state !== 'dead').map((f) => [f.x, f.y + 1.4]);
       if (!pts.length) pts.push([cam.x, cam.y]);
       const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
@@ -371,7 +397,7 @@ export class Game {
       const tanH = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
       td = clamp(Math.max(((maxX - minX) / 2 + 6) / (tanH * this.camera.aspect), ((maxY - minY) / 2 + 4.5) / tanH), c.minDist, c.maxDist);
     }
-    const k = snap ? 1 : 1 - Math.exp(-DT * (fin && fin.entry.finisher.cam ? 7 : 4));
+    const k = snap ? 1 : 1 - Math.exp(-DT * rate);
     cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k; cam.d += (td - cam.d) * k;
   }
   render(w, h) {

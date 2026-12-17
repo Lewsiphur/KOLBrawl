@@ -11,7 +11,7 @@ export class HUD {
     this.v = new THREE.Vector3(); this.t = 0;
   }
   setup(game) {
-    this.t = 0; this.bannerS = this.titleS = this.cardS = this.gameS = null; this.flashV = 0;
+    this.t = 0; this.bannerS = this.titleS = this.cardS = this.gameS = null; this.flashV = 0; this.q('.hud-flash').style.background = '';
     const panels = this.q('.hud-panels'); panels.innerHTML = ''; const tags = this.q('.hud-tags'); tags.innerHTML = '';
     this.panels = game.fighters.map((f, i) => {
       const el = document.createElement('div'); el.className = 'pp'; el.style.setProperty('--tc', TAGC[i]);
@@ -24,7 +24,8 @@ export class HUD {
   banner(text, color, dur) { this.bannerS = { text, color, t0: this.t, dur }; }
   title(text, color) { this.titleS = { text, color, t0: this.t }; }
   card(k1, k2, dur = 2) { this.cardS = { k1, k2, t0: this.t, dur }; }
-  flash(a) { this.flashV = Math.max(this.flashV, a); }
+  flash(a, color) { this.flashV = Math.max(this.flashV, Math.min(a, 1) * 0.42); if (color) this.q('.hud-flash').style.background = this.flashBg(color); } // v3.5.2: partial vignette pulse instead of a near-white full-screen flash
+  flashBg(c) { return 'radial-gradient(ellipse at center, rgba(0,0,0,0) 32%, ' + c + ' 100%)'; }
   gameOver(winner) { this.gameS = { t0: this.t, winner }; }
   update(game, camera, w, h, dt) {
     this.t = game.t;
@@ -59,7 +60,7 @@ export class HUD {
     else cd.style.display = 'none';
     this.q('.hud-flash').style.opacity = this.flashV.toFixed(3); this.flashV = Math.max(0, this.flashV - dt * 3.5);
     const g = this.q('.hud-game'), gs = this.gameS;
-    if (gs) { const v = this.t - gs.t0; g.style.display = 'block'; const s = v < 0.2 ? 3 - 2 * (v / 0.2) : 1; g.querySelector('.g1').style.transform = 'skewX(-12deg) scale(' + s + ')'; const g2 = g.querySelector('.g2'); g2.textContent = gs.winner ? gs.winner.toUpperCase() + ' WINS!' : ''; g2.style.opacity = Math.min(1, Math.max(0, (v - 1.0) / 0.3)); }
+    if (gs) { const v = this.t - gs.t0; g.style.display = 'block'; const s = v < 0.2 ? 3 - 2 * (v / 0.2) : 1; const g1 = g.querySelector('.g1'); g1.textContent = gs.winner ? 'GAME!' : 'DRAW!'; g1.style.transform = 'skewX(-12deg) scale(' + s + ')'; const g2 = g.querySelector('.g2'); g2.textContent = gs.winner ? gs.winner.toUpperCase() + ' WINS!' : 'NOBODY WINS'; g2.style.opacity = Math.min(1, Math.max(0, (v - 1.0) / 0.3)); }
     else g.style.display = 'none';
   }
 }

@@ -24,6 +24,17 @@ export function cpuInput(game, f) {
     const d = Math.hypot(opp.x - f.x, opp.y - f.y);
     if (d < f.entry.finisher.range * 0.75 || (f.forceFinAt != null && game.t > f.forceFinAt + 2.5)) { inp.x = Math.sign(opp.x - f.x) * 0.3; inp.special = true; return inp; }
   }
+  // v3.5.2: specials at sensible ranges, on a cooldown. Projectiles at mid range (beads/ground rolls lower and a bit closer),
+  // dashes to close distance from mid range. Only when facing the opponent roughly level with it, and not while holding the finisher.
+  if (!f.hasFinisher && ai.spec <= 0 && f.state !== 'hitstun' && f.grounded) {
+    const sp = f.entry.moves.special, sx = opp.x - f.x, sy = opp.y - f.y, adx = Math.abs(sx), ady = Math.abs(sy);
+    let lo = 3.2, hi = 10.5, vy = 2.0, chance = 0.07;
+    if (sp && sp.type === 'dash') { lo = 3.0; hi = 8.0; vy = 1.6; chance = 0.08; }
+    else if (sp && sp.spawn && sp.spawn.y < 0.8) { lo = 2.6; hi = 8.5; vy = 1.1; chance = 0.08; } // ground-rolling projectile (beads)
+    if (sp && adx > lo && adx < hi && ady < vy && opp.state !== 'respawn' && rng() < chance) {
+      inp.special = true; inp.x = Math.sign(sx) * 0.3; inp.jump = false; ai.spec = 1.8 + rng() * 1.4; return inp;
+    }
+  }
   let tx = opp.x, ty = opp.y, target = 'opp';
   if (game.orb && !game.fighters.some((o) => o.hasFinisher)) { tx = game.orb.x; ty = game.orb.y - f.entry.hurt.y - 0.3; target = 'orb'; }
   const dx = tx - f.x, dy = ty - f.y;
@@ -35,7 +46,7 @@ export function cpuInput(game, f) {
     } else if (Math.abs(dx) < 1.0) inp.x = -Math.sign(dx) * 0.6;
   } else {
     if (Math.abs(dx) > 1.4) inp.x = Math.sign(dx);
-    if (ai.spec <= 0 && target === 'opp' && Math.abs(dx) > 3.5 && Math.abs(dx) < 9 && Math.abs(dy) < 1.5 && rng() < 0.04) { inp.special = true; inp.x = Math.sign(dx) * 0.3; ai.spec = 2.5 + rng() * 2; }
+
   }
   if (dy > 1.4 && f.grounded && rng() < 0.12) inp.jump = true;
   else if (dy > 1.2 && !f.grounded && f.vy < 0 && f.jumpsLeft > 0 && rng() < 0.2) inp.jump = true;
