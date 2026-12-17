@@ -39,3 +39,6 @@
 .hud-game .gw{display:none;width:max-content;margin-left:auto;margin-right:auto;align-items:center;gap:1.4vh;margin-top:1.6vh;background:rgba(10,12,24,.85);border:.35vh solid var(--tc);border-radius:1.4vh;padding:.8vh 2vh .8vh .8vh;transform-origin:center}
 .hud-game .gw img{width:9vh;height:9vh;border-radius:1vh;object-fit:cover;border:.3vh solid #fff}
 .hud-game .gt{font-size:4vh;color:var(--tc);-webkit-text-stroke:.25vh #111;paint-order:stroke fill;font-style:italic}
+
+/* v3.20 broadcast vignette: subtle edge depth framing that keeps center action crisp */
+.hud::before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 48%,rgba(0,0,0,0) 58%,rgba(6,8,20,0.34) 100%)}

@@ -24,7 +24,7 @@ export default {
     const { scene, rng, hud, lights } = ctx;
     const root = new THREE.Group(); scene.add(root);
     scene.background = SKY.clone(); scene.fog = new THREE.Fog(SKY.clone(), 55, 170);
-    lights.hemi.intensity = 1.4; lights.key.intensity = 2.15; lights.fill.intensity = 0.9; lights.rim.intensity = 1.2; // v3.6 softer, balanced daylight
+    lights.hemi.intensity = 0.92; lights.key.intensity = 2.6; lights.fill.intensity = 0.65; lights.rim.intensity = 1.55; // v3.20: crisper tropical daylight contrast
     const base = { hemi: lights.hemi.intensity, key: lights.key.intensity, fill: lights.fill.intensity, rim: lights.rim.intensity };
     // sea + sun
     const seaMat = new THREE.MeshPhysicalMaterial({ color: SEA.clone(), roughness: 0.12, clearcoat: 1, metalness: 0.05 });

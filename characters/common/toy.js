@@ -28,6 +28,9 @@ export function makeToyFighter(spec) {
       lid: mat(new THREE.Color(c.skin).multiplyScalar(0.86).getHex(), { roughness: 0.5, clearcoat: 0.45 }),
       stub: mat(new THREE.Color(c.skin).lerp(new THREE.Color(c.hair), 0.45).getHex(), { roughness: 0.85, clearcoat: 0.05 }),
     };
+    M.skin.userData.matKind = 'skin'; M.lid.userData.matKind = 'skin';
+    M.hair.userData.matKind = 'hair'; M.brow.userData.matKind = 'hair';
+    M.top.userData.matKind = 'cloth'; M.pants.userData.matKind = 'cloth';
     const outlineMat = new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.BackSide });
     const nodes = {}, outlines = [];
     const node = (name, parent, pos = [0, 0, 0], rot = [0, 0, 0]) => { const g = new THREE.Group(); g.name = name; g.position.set(...pos); g.rotation.set(...rot); if (parent) parent.add(g); nodes[name] = g; return g; };

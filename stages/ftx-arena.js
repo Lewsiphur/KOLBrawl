@@ -25,16 +25,16 @@ export default {
     { id: 'left', x1: -9, x2: -4, y: 4.4, soft: true },
     { id: 'right', x1: 4, x2: 9, y: 4.4, soft: true },
   ],
-  camera: { minX: -12, maxX: 12, minY: 0.5, maxY: 9, minDist: 20, maxDist: 32, bias: 0.35 }, // v3.17: min distance 17->20 + slight downward bias so the back-wall sign stays in frame and the courtside ticker clears the HUD
+  camera: { minX: -12, maxX: 12, minY: 0.5, maxY: 9, minDist: 17.6, maxDist: 29, bias: 0.34 }, // v3.20: tighter, more readable broadcast framing while keeping the scoreboard & ticker clear
   blast: { left: -25, right: 25, top: 22, bottom: -12 },
   heroCam: { pos: [0, 6.5, 31], target: [0, 4.0, -3], fov: 40 },
   orbArea: { cx: 0, cy: 3.5, ax: 7, ay: 1.5 },
   build(ctx) {
     const { scene, rng, hud } = ctx;
     const root = new THREE.Group(); scene.add(root);
-    scene.background = new THREE.Color(0x0e1530); scene.fog = new THREE.Fog(0x0e1530, 62, 150);
+    scene.background = new THREE.Color(0x0b1026); scene.fog = new THREE.Fog(0x0b1026, 36, 118);
     ctx.lights.hemi.color.set(0xcfe0ff); ctx.lights.hemi.groundColor.set(0x2a2040);
-    ctx.lights.hemi.intensity = 1.45; ctx.lights.key.intensity = 2.1; ctx.lights.fill.intensity = 0.95; ctx.lights.rim.intensity = 1.6; if (ctx.lights.kickC) { ctx.lights.kickC.intensity = 1.0; ctx.lights.kickW.intensity = 0.6; } // v3.6 softer key, stronger ambient + rim so fighters separate from the crowd
+    ctx.lights.hemi.intensity = 0.78; ctx.lights.key.intensity = 2.55; ctx.lights.fill.intensity = 0.62; ctx.lights.rim.intensity = 1.95; if (ctx.lights.kickC) { ctx.lights.kickC.intensity = 1.35; ctx.lights.kickW.intensity = 0.95; } // v3.20: sculptural arena spotlight contrast + crisp rim separation
 
     // main platform + trading floor decal
     const deck = slab(22, 1.4, 7, 0.5, vinyl(0x27314d)); deck.position.y = -0.7; root.add(deck);
@@ -49,7 +49,7 @@ export default {
       // court boundary lines
       g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 8; g.strokeRect(40, 36, w - 80, h - 72);
     });
-    mesh(new THREE.PlaneGeometry(21.6, 6.6), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.7, metalness: 0.0 }), root, [0, 0.085, 0], [-Math.PI / 2, 0, 0]);
+    mesh(new THREE.PlaneGeometry(21.6, 6.6), new THREE.MeshPhysicalMaterial({ map: floorTex, roughness: 0.48, metalness: 0.06, clearcoat: 0.24, clearcoatRoughness: 0.38, envMapIntensity: 0.48 }), root, [0, 0.085, 0], [-Math.PI / 2, 0, 0]);
     mesh(new THREE.BoxGeometry(22.1, 0.1, 0.14), new THREE.MeshStandardMaterial({ color: 0x33e1ff, emissive: 0x1fb6d6, emissiveIntensity: 0.8, roughness: 0.4 }), root, [0, 0.03, 3.5]);
     mesh(new THREE.BoxGeometry(22.1, 0.08, 0.1), new THREE.MeshStandardMaterial({ color: 0xFFC21A, emissive: 0xb07f00, emissiveIntensity: 0.5, roughness: 0.4 }), root, [0, -1.36, 3.56]);
     mesh(new THREE.BoxGeometry(18, 4, 5), vinyl(0x161c30), root, [0, -3.2, -0.3], [0, 0, 0], [1, 1, 1]);

@@ -1,6 +1,6 @@
 // KOL Brawl game engine: fixed 60 Hz deterministic sim on the X/Y plane (2.5D), 3D presentation.
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { createStudioEnvironment, makeContactShadow } from '../characters/common/finish.js';
 import { getFighter, loadFighterModule } from '../characters/registry.js';
 import { getStage } from '../stages/registry.js';
 import { VFX } from './vfx.js';
@@ -70,7 +70,8 @@ class Fighter {
     const aura = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false }));
     aura.visible = false; game.scene.add(aura); this.aura = aura;
     this.stocks = game.opts.stocks; this.percent = 0; this.lastHitT = -9; this.meter = 0; // meter: cosmetic HUD ultimate gauge (no gameplay effect)
-    this.blend = { clip: null, lt: 0, from: null, fromLt: 0, fade: 0, dur: 0.12, w: 1, prevT: null, dt: 0 }; this.lean = 0; this.dustT = 0; this.auraT = 0;
+    this.contactShadow = makeContactShadow(0.74 * (entry.scale || 1)); game.scene.add(this.contactShadow);
+    this.blend = { clip: null, lt: 0, from: null, fromLt: 0, fade: 0, dur: 0.12, w: 1, prevT: null, dt: 0 }; this.lean = 0; this.sq = 0; this.sqV = 0; this.runLean = 0; this.airPitch = 0; this.dustT = 0; this.auraT = 0;
     this.reset(game.spawnList[idx % game.spawnList.length]);
   }
   reset([x, y]) {
@@ -119,6 +120,7 @@ class Fighter {
       const activeStart = m.startup, activeEnd = m.startup + m.active;
       if (m.type === 'dash' && a.frame >= activeStart && a.frame < activeEnd) { this.vx = this.facing * m.dashSpeed; this.vy = m.dashVy || 0; if (m.dashVy) this.grounded = false; if ((a.frame - activeStart) % 2 === 0) g.vfx.dashTrail(this.x - this.facing * 0.3, this.y + this.entry.height * 0.5, PCOL[this.slot], this.facing); }
       if (m.type === 'dash' && a.frame === activeEnd) this.vx *= 0.2;
+      if (a.frame === activeStart) { this.sq = Math.max(this.sq, 0.08); this.sqV = Math.max(this.sqV, 0.4); }
       if (a.frame >= activeStart && a.frame < activeEnd) {
         if (m.type === 'projectile') { if (!a.spawned) { a.spawned = true; g.spawnProjectile(this, m); } }
         else g.checkHits(this, m, a);
@@ -135,8 +137,8 @@ class Fighter {
         this.vx += clamp(target - this.vx, -acc, acc);
         if (this.grounded && inp.x) this.facing = Math.sign(inp.x);
         if (inp.jump) {
-          if (this.grounded) { this.vy = st.jump; this.grounded = false; this.jumpsLeft = 1; g.vfx.dust(this.x, this.y + 0.05, 0.75); }
-          else if (this.jumpsLeft > 0) { this.vy = st.doubleJump; this.jumpsLeft--; if (inp.x) this.facing = Math.sign(inp.x); g.vfx.jumpRing(this.x, this.y + 0.3); }
+          if (this.grounded) { this.vy = st.jump; this.grounded = false; this.jumpsLeft = 1; this.sq = 0.16; this.sqV = 0.8; g.vfx.dust(this.x, this.y + 0.05, 0.75); }
+          else if (this.jumpsLeft > 0) { this.vy = st.doubleJump; this.jumpsLeft--; if (inp.x) this.facing = Math.sign(inp.x); this.sq = 0.18; this.sqV = 0.9; g.vfx.jumpRing(this.x, this.y + 0.3); }
         }
         if (inp.down && this.grounded && this.onSoft) { this.dropT = 0.25; this.grounded = false; this.y -= 0.05; }
       }
@@ -155,7 +157,7 @@ class Fighter {
         if (prevY >= p.y - 0.001 && this.y <= p.y && this.x >= p.x1 && this.x <= p.x2) {
           const wasAir = !this.grounded, impactV = -this.vy; this.y = p.y; this.vy = 0; this.grounded = true; this.jumpsLeft = 1; this.onSoft = !!p.soft;
           if (wasAir && this.hitstun <= 0 && !this.attack) this.state = 'idle';
-          if (wasAir) g.vfx.dust(this.x, this.y + 0.05, clamp(0.35 + impactV / 24, 0.4, 1.4)); // landing dust scales with fall speed
+          if (wasAir) { this.sq = -clamp(0.10 + impactV / 58, 0.10, 0.24); this.sqV = -0.6; g.vfx.dust(this.x, this.y + 0.05, clamp(0.35 + impactV / 24, 0.4, 1.4)); } // v3.20 landing squash + dust
           break;
         }
       }
@@ -185,7 +187,7 @@ class Fighter {
     const b = this.blend, t = this.game.t, dt = b.prevT == null ? 1 : clamp(t - b.prevT, 0, 1); b.prevT = t; b.dt = dt;
     const sharp = (c) => c === 'hit' || c === 'tumble' || c === 'finisher';
     if (b.clip !== name) {
-      if (b.clip && dt < 0.25 && this.actions[b.clip]) { b.from = b.clip; b.fromLt = b.lt; b.dur = sharp(name) || sharp(b.from) ? 0.07 : 0.14; b.fade = Math.min(dt, b.dur * 0.35); }
+      if (b.clip && dt < 0.25 && this.actions[b.clip]) { b.from = b.clip; b.fromLt = b.lt; b.dur = sharp(name) || sharp(b.from) ? 0.06 : 0.17; b.fade = Math.min(dt, b.dur * 0.35); }
       else b.from = null;
       b.clip = name;
     } else if (b.from) { b.fade += dt; b.fromLt += dt; if (b.fade >= b.dur) b.from = null; }
@@ -202,7 +204,8 @@ class Fighter {
     this.container.visible = this.state !== 'dead' && !(this.invuln > 0 && this.state !== 'finisher' && Math.floor(this.invuln * 16) % 2 === 1);
     this.container.position.set(this.x, this.y, 0);
     const target = this.facing * (Math.PI / 2 - 0.5);
-    if (this.yaw == null) this.yaw = target; this.yaw += (target - this.yaw) * 0.35;
+    const dtAnim = clamp(this.blend.dt || DT, 0, 0.05);
+    if (this.yaw == null) this.yaw = target; this.yaw += (target - this.yaw) * (1 - Math.exp(-dtAnim * 18));
     this.container.rotation.y = this.yaw;
     let clip = 'idle', lt = this.animT;
     if (this.state === 'run') clip = 'run';
@@ -222,6 +225,18 @@ class Fighter {
       root.position.set(rest.pos.x, y, rest.pos.z); root.quaternion.identity(); root.scale.copy(rest.scl);
       if (clip !== 'jump') root.rotation.copy(ch.rest.root.rot);
       if (fromOwn) { root.quaternion.slerp(q0, 1 - bw); root.position.lerp(p0, 1 - bw); } // ease out of the clip-driven root instead of snapping
+    }
+    // v3.20 secondary animation polish: volume-preserving squash-and-stretch spring, run momentum lean & aerial pitch
+    const sDt = clamp(bl.dt || DT, 0, 0.04);
+    this.sqV += (-280 * this.sq - 18 * this.sqV) * sDt; this.sq = clamp(this.sq + this.sqV * sDt, -0.28, 0.28);
+    const runTarget = !ownRoot && this.grounded && this.state === 'run' ? clamp(Math.abs(this.vx) / 11, 0, 1) * 0.16 : 0;
+    const airTarget = !ownRoot && !this.grounded && this.state === 'air' ? clamp(-this.vy / 22, -0.22, 0.18) : 0;
+    this.runLean += (runTarget - this.runLean) * (1 - Math.exp(-sDt * 14));
+    this.airPitch += (airTarget - this.airPitch) * (1 - Math.exp(-sDt * 12));
+    if (!ownRoot) {
+      const sy = 1 + this.sq, sxz = 1 / Math.sqrt(Math.max(0.5, sy));
+      root.scale.set(rest.scl.x * sxz, rest.scl.y * sy, rest.scl.z * sxz);
+      root.rotation.x += this.runLean + this.airPitch;
     }
     // hitstun lean eases in/out instead of snapping to -0.55
     this.lean += ((this.state === 'hitstun' && !ownRoot ? 1 : 0) - this.lean) * Math.min(1, bl.dt * 16);
@@ -254,6 +269,22 @@ class Fighter {
     this.container.updateMatrixWorld(true);
     if (this.entry.finisher.fxSpace === 'local') { const gr = this.fx.group; gr.position.copy(this.container.position); gr.quaternion.copy(this.container.quaternion); gr.scale.copy(this.container.scale); gr.updateMatrixWorld(true); }
     const r = this.fx.update(this.state === 'finisher' ? this.finT : -1, { x: this.x, y: this.y, facing: this.facing, yaw: this.yaw, scale: this.entry.scale || 1, target: this.finTarget || null, game: this.game });
+    // v3.20 dynamic grounded contact shadow: projects onto highest enabled platform under fighter, scales & fades with height
+    let shPlat = null;
+    if (this.container.visible) {
+      for (const p of this.game.platforms) {
+        if (p.enabled === false) continue;
+        if (this.x >= p.x1 - 0.35 && this.x <= p.x2 + 0.35 && p.y <= this.y + 0.15 && (!shPlat || p.y > shPlat.y)) shPlat = p;
+      }
+    }
+    if (shPlat) {
+      const h = Math.max(0, this.y - shPlat.y);
+      const op = clamp(0.92 - h * 0.16, 0, 0.92);
+      this.contactShadow.visible = op > 0.02;
+      this.contactShadow.position.set(this.x, shPlat.y + (shPlat.soft ? 0.015 : 0.098), 0);
+      this.contactShadow.scale.setScalar(1 + h * 0.11);
+      this.contactShadow.material.opacity = op;
+    } else { this.contactShadow.visible = false; }
     this.aura.visible = this.hasFinisher && this.state !== 'dead';
     if (this.aura.visible) { const t = this.game.t; this.aura.position.set(this.x, this.y + this.entry.height * 0.5, 0); this.aura.scale.setScalar(this.entry.height * 0.75 * (1 + 0.06 * Math.sin(t * 12))); this.aura.material.color.setHSL((t * 0.6) % 1, 1, 0.6); }
     return r;
@@ -296,9 +327,9 @@ export class Game {
     this.rng = mulberry32(o.seed); this.t = 0; this.frameCount = 0; this.hitstop = 0; this.trauma = 0; this.kick = { x: 0, y: 0, vx: 0, vy: 0 }; this.crowd = { energy: 0, waveX: 0, waveT: -9, flash: 0 }; this.hype = 0; this.over = false; this.overT = 0;
     this.cinematic = null; this.camHold = null; this.finFollow = null; this.projectiles = []; this.orb = null; this.orbNext = 5; this.danger = []; this.events = (o.director || []).slice().sort((a, b) => a.t - b.t);
     const scene = new THREE.Scene(); this.scene = scene;
-    const pm = new THREE.PMREMGenerator(this.renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.5;
-    const lights = { hemi: new THREE.HemisphereLight(0xffffff, 0x7fa8d0, 1.2), key: new THREE.DirectionalLight(0xfff4e6, 2.4), fill: new THREE.DirectionalLight(0xdbeeff, 0.8), rim: new THREE.DirectionalLight(0xffffff, 1.3), kickW: new THREE.DirectionalLight(0xffc89a, 0.55), kickC: new THREE.DirectionalLight(0x8fb8ff, 0.85) }; // v3.17 warm/cool kickers for rim separation (matches the v3.16 hero lighting)
-    lights.key.castShadow = true; lights.key.shadow.mapSize.set(2048, 2048); Object.assign(lights.key.shadow.camera, { left: -24, right: 24, top: 18, bottom: -10, near: 1, far: 80 }); lights.key.shadow.bias = -0.0004; lights.key.shadow.normalBias = 0.025; lights.key.shadow.radius = 4; // v3.6: softer shadow edges, no acne
+    scene.environment = createStudioEnvironment(this.renderer, 'arena'); scene.environmentIntensity = 0.85;
+    const lights = { hemi: new THREE.HemisphereLight(0xeef4ff, 0x2b2448, 0.85), key: new THREE.DirectionalLight(0xfff2df, 2.55), fill: new THREE.DirectionalLight(0xc2dcff, 0.65), rim: new THREE.DirectionalLight(0xffffff, 1.85), kickW: new THREE.DirectionalLight(0xffc292, 0.9), kickC: new THREE.DirectionalLight(0x7cc0ff, 1.25) }; // v3.20 sculptural studio-arena lighting
+    lights.key.castShadow = true; lights.key.shadow.mapSize.set(2048, 2048); Object.assign(lights.key.shadow.camera, { left: -17, right: 17, top: 14, bottom: -8, near: 1, far: 65 }); lights.key.shadow.bias = -0.0003; lights.key.shadow.normalBias = 0.02; lights.key.shadow.radius = 2.4; // v3.20 tighter shadow frustum for sharper grounded shadows
     lights.fill.position.set(-10, 6, 8); lights.rim.position.set(-4, 10, -14); lights.kickW.position.set(16, 4, -4); lights.kickC.position.set(-16, 7, -9); scene.add(lights.hemi, lights.key, lights.key.target, lights.fill, lights.rim, lights.kickW, lights.kickC); this.lights = lights;
     this.stage = getStage(o.stage); this.platforms = this.stage.platforms.map((p) => ({ ...p }));
     this.vfx = new VFX(scene);
@@ -323,7 +354,7 @@ export class Game {
     const v = (mv.base + mv.growth * p * (1 + mv.damage / 20)) * (100 / vic.entry.stats.weight);
     const a = (mv.angle * Math.PI) / 180;
     vic.vx = Math.cos(a) * v * dirX; vic.vy = Math.sin(a) * v; vic.grounded = false; vic.y += 0.02; vic.attack = null;
-    vic.hitstun = 0.12 + v * 0.013; vic.launchV = v; vic.state = 'hitstun'; vic.facing = -dirX || vic.facing; vic.lastHitT = this.t;
+    vic.hitstun = 0.12 + v * 0.013; vic.launchV = v; vic.state = 'hitstun'; vic.facing = -dirX || vic.facing; vic.lastHitT = this.t; vic.sq = -clamp(0.12 + mv.damage * 0.008, 0.12, 0.24); vic.sqV = -0.8;
     this.hitstop = Math.max(this.hitstop, Math.min(0.22, 0.04 + mv.damage * 0.006));
     const col = att ? PCOL[att.slot] : 0xffe14a;
     // hit weight tier: 0 jab / 1 special / 2 smash (and hazards) / 3 ultimate
@@ -428,14 +459,15 @@ export class Game {
       // then a fast whip to the target just before impact. Same timing/intensity for every fighter.
       const ft = fin.finT, I = fin.entry.finisher.impact;
       if (fin.camD0 == null || ft < DT * 1.5) { fin.camD0 = cam.d; }
-      const CLOSE = 6.0;
+      const CLOSE = 7.2;
       td = fin.camD0 + (CLOSE - fin.camD0) * ease(ft / 0.5);
-      tx = fin.x; ty = fin.y + 1.9;
+      tx = fin.x; ty = fin.y + 1.75;
       const wEnd = Math.max(0.62, I - 0.05), wStart = Math.max(0.55, wEnd - 0.25);
       const tg = fin.finTarget;
       if (tg && ft > wStart) {
         const w = ease((ft - wStart) / (wEnd - wStart));
-        tx += (tg.x - tx) * w; ty += (tg.y + 1.6 - ty) * w; td += (8.5 - td) * w;
+        const midX = (fin.x * 0.3 + tg.x * 0.7);
+        tx += (midX - tx) * w; ty += (tg.y + 1.55 - ty) * w; td += (9.6 - td) * w;
       }
       rate = 14;
     } else if (hold) {
@@ -452,13 +484,16 @@ export class Game {
       }
     }
     if (tx == null) {
-      const pts = this.fighters.filter((f) => f.state !== 'dead').map((f) => [f.x, f.y + 1.4]);
+      const alive = this.fighters.filter((f) => f.state !== 'dead');
+      const pts = alive.map((f) => [f.x, f.y + 1.4]);
       if (!pts.length) pts.push([cam.x, cam.y]);
       const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+      const avgVx = alive.length ? alive.reduce((a, f) => a + f.vx, 0) / alive.length : 0;
       const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
-      tx = clamp((minX + maxX) / 2, c.minX, c.maxX); ty = clamp((minY + maxY) / 2 + 1, c.minY + 2, c.maxY);
+      tx = clamp((minX + maxX) / 2 + clamp(avgVx * 0.12, -1.2, 1.2), c.minX, c.maxX);
+      ty = clamp((minY + maxY) / 2 + 1.05, c.minY + 1.7, c.maxY);
       const tanH = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
-      td = clamp(Math.max(((maxX - minX) / 2 + 6) / (tanH * this.camera.aspect), ((maxY - minY) / 2 + 4.5) / tanH), c.minDist, c.maxDist);
+      td = clamp(Math.max(((maxX - minX) / 2 + 4.4) / (tanH * this.camera.aspect), ((maxY - minY) / 2 + 3.5) / tanH), c.minDist, c.maxDist);
     }
     const k = snap ? 1 : 1 - Math.exp(-DT * rate);
     cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k; cam.d += (td - cam.d) * k;

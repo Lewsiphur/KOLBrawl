@@ -79,7 +79,7 @@ if (capture) document.body.classList.add('capture');
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(capture ? 1 : Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.05;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.06;
 document.body.prepend(renderer.domElement);
 const game = new Game(renderer, document.getElementById('hud'));
 const $ = (s) => document.querySelector(s);

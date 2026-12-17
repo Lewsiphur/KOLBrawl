@@ -33,7 +33,7 @@ body.capture #ui,body.capture #playlink{display:none}
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { createStudioEnvironment, makeContactShadow } from './characters/common/finish.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { ROSTER } from './characters/registry.js';
 
@@ -71,7 +71,7 @@ const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffe
 renderer.setPixelRatio(capture ? 1 : Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.05;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.02;
 document.body.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
@@ -80,21 +80,27 @@ scene.background = (() => { const cv = document.createElement('canvas'); cv.widt
   const b = new THREE.Color(cfg.bg), hi = b.clone().lerp(new THREE.Color(0xffffff), 0.16), lo = b.clone().multiplyScalar(0.62);
   const gr = g.createRadialGradient(256, 200, 20, 256, 256, 380); gr.addColorStop(0, '#' + hi.getHexString()); gr.addColorStop(0.55, '#' + b.getHexString()); gr.addColorStop(1, '#' + lo.getHexString());
   g.fillStyle = gr; g.fillRect(0, 0, 512, 512); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; })();
-const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.65;
-scene.add(new THREE.HemisphereLight(0xffffff, 0x7fa8d0, 1.15));
-const key = new THREE.DirectionalLight(0xfff4e6, 2.6); key.position.set(4, 9, 6); key.castShadow = true;
-key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 1, far: 30 }); key.shadow.radius = 3; key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02;
+scene.environment = createStudioEnvironment(renderer, 'hero'); scene.environmentIntensity = 0.78;
+// v3.20.0 sculpted studio lighting: lower ambient + crisp warm key + cool fill + strong rim/kickers for true 3D depth
+scene.add(new THREE.HemisphereLight(0xf6f9ff, 0x3b4868, 0.58));
+const key = new THREE.DirectionalLight(0xfff1de, 2.55); key.position.set(4.5, 8.8, 5.5); key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -3.6, right: 3.6, top: 3.8, bottom: -3.2, near: 1, far: 26 }); key.shadow.radius = 2.4; key.shadow.bias = -0.0003; key.shadow.normalBias = 0.018;
 scene.add(key);
-const fill = new THREE.DirectionalLight(0xdbeeff, 0.9); fill.position.set(-6, 3, 3); scene.add(fill);
-const rim = new THREE.DirectionalLight(0xffffff, 1.6); rim.position.set(-2, 5, -7); scene.add(rim);
-// v3.16.0 studio kickers: a warm edge light from back-right and a cool one from back-left carve the silhouette
-const kickW = new THREE.DirectionalLight(0xffe2c0, 1.5); kickW.position.set(6, 4, -4); scene.add(kickW);
-const kickC = new THREE.DirectionalLight(0xc8dcff, 1.2); kickC.position.set(-7, 3.5, -2.5); scene.add(kickC);
+const fill = new THREE.DirectionalLight(0xc2dcff, 0.62); fill.position.set(-6, 3, 3.5); scene.add(fill);
+const rim = new THREE.DirectionalLight(0xffffff, 1.9); rim.position.set(-2.2, 5.4, -6.5); scene.add(rim);
+const kickW = new THREE.DirectionalLight(0xffd4a8, 1.25); kickW.position.set(6, 3.8, -4); scene.add(kickW);
+const kickC = new THREE.DirectionalLight(0x90c8ff, 1.15); kickC.position.set(-6.5, 3.5, -3); scene.add(kickC);
 
 const stage = new THREE.Group(); scene.add(stage);
-const top = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 0.3, 64), new THREE.MeshPhysicalMaterial({ color: 0xF4F7FB, roughness: 0.5, clearcoat: 0.5 }));
+const pedTex = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 512; const g = cv.getContext('2d');
+  const gr = g.createRadialGradient(256, 256, 18, 256, 256, 256); gr.addColorStop(0, '#cfd8e8'); gr.addColorStop(0.65, '#b8c3d8'); gr.addColorStop(1, '#98a5be');
+  g.fillStyle = gr; g.fillRect(0, 0, 512, 512);
+  g.strokeStyle = 'rgba(255,255,255,0.28)'; g.lineWidth = 3; g.beginPath(); g.arc(256, 256, 168, 0, Math.PI * 2); g.stroke();
+  g.strokeStyle = 'rgba(30,42,72,0.16)'; g.lineWidth = 2; g.beginPath(); g.arc(256, 256, 212, 0, Math.PI * 2); g.stroke();
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+const top = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 0.3, 64), new THREE.MeshPhysicalMaterial({ map: pedTex, roughness: 0.42, metalness: 0.06, clearcoat: 0.4, clearcoatRoughness: 0.25 }));
 top.position.y = -0.15; top.receiveShadow = true; stage.add(top);
+const heroContact = makeContactShadow(0.95); heroContact.position.set(0, 0.005, 0.05); heroContact.material.opacity = 0.48; stage.add(heroContact);
 const edge = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.06, 10, 96), new THREE.MeshStandardMaterial({ color: cfg.edge, emissive: new THREE.Color(cfg.edge).multiplyScalar(0.5) }));
 edge.rotation.x = Math.PI / 2; stage.add(edge);
 const under = new THREE.Mesh(new THREE.CylinderGeometry(3.1, 1.6, 1.4, 64), new THREE.MeshStandardMaterial({ color: cfg.under, roughness: 0.8 }));
