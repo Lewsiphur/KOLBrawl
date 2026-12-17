@@ -1,0 +1,21 @@
+.hud{position:fixed;inset:0;pointer-events:none;font-family:'Arial Black',Impact,system-ui,sans-serif;overflow:hidden}
+.hud-flash{position:absolute;inset:0;background:#fff;opacity:0}
+.hud-panels{position:absolute;left:0;right:0;bottom:2.2vh;display:flex;justify-content:center;gap:6vw}
+.pp{position:relative;display:flex;align-items:center;gap:1vh;background:linear-gradient(90deg,rgba(10,10,20,.85),rgba(10,10,20,.55));border:.4vh solid var(--tc);border-radius:1.6vh;padding:.8vh 2vh .8vh .8vh;transform:skewX(-8deg);min-width:30vh}
+.pp>img{width:9vh;height:9vh;border-radius:1.2vh;border:.35vh solid #111;object-fit:cover}
+.pt{position:absolute;top:-2.4vh;left:1vh;background:var(--tc);color:#fff;font-size:1.8vh;padding:.2vh 1vh;border-radius:.6vh}
+.pn{color:#fff;font-size:1.9vh;letter-spacing:.1vh}
+.pc{font-size:6vh;line-height:1;color:#fff;-webkit-text-stroke:.35vh #111;paint-order:stroke fill;transform-origin:left center}
+.ps{display:flex;gap:.5vh;margin-top:.3vh;min-height:2.4vh}.ps img{width:2.4vh;height:2.4vh;border-radius:50%;border:.2vh solid #fff;object-fit:cover}
+.pr{position:absolute;right:1vh;top:-2.4vh;background:linear-gradient(90deg,#ff3bd2,#ffc21a,#3bffe0);color:#111;font-size:1.6vh;padding:.2vh 1vh;border-radius:.6vh;opacity:0}
+.tag{position:absolute;transform:translate(-50%,-100%);color:#fff;font-size:1.8vh;padding:.2vh .8vh;border-radius:.6vh;border:.25vh solid #111}
+.hud-banner{position:absolute;top:9vh;left:50%;transform:translateX(-50%) skewX(-10deg);font-size:4.4vh;-webkit-text-stroke:.35vh #111;paint-order:stroke fill;background:rgba(10,10,20,.7);padding:.6vh 3vh;display:none;white-space:nowrap}
+.hud-callout{position:absolute;left:0;top:14vh;padding:1.2vh 5vh 1.2vh 3vh;background:linear-gradient(90deg,#111 70%,transparent);font-size:5vh;font-style:italic;display:none;white-space:nowrap}
+.hud-callout small{display:block;color:#fff;font-size:.45em;letter-spacing:.4vh}
+.hud-title{position:absolute;left:50%;top:26%;font-size:15vh;-webkit-text-stroke:.8vh #111;paint-order:stroke fill;text-shadow:1vh 1vh 0 #111;display:none;white-space:nowrap}
+.hud-card{position:absolute;left:50%;top:40%;text-align:center;display:none;white-space:nowrap}
+.hud-card .k1{font-size:11vh;color:#fff;-webkit-text-stroke:.6vh #111;paint-order:stroke fill;text-shadow:.8vh .8vh 0 #111;font-style:italic}
+.hud-card .k2{font-size:3.4vh;color:#FFC21A;-webkit-text-stroke:.25vh #111;paint-order:stroke fill}
+.hud-game{position:absolute;inset:0;display:none;text-align:center;padding-top:26vh;background:radial-gradient(rgba(0,0,0,0),rgba(0,0,0,.35))}
+.hud-game .g1{display:inline-block;font-size:22vh;color:#FFC21A;-webkit-text-stroke:1vh #111;paint-order:stroke fill;text-shadow:1.4vh 1.4vh 0 #b0121f}
+.hud-game .g2{font-size:5.5vh;color:#fff;-webkit-text-stroke:.4vh #111;paint-order:stroke fill;margin-top:2vh}

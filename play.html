@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KOL Brawl: Play</title>
+<link rel="stylesheet" href="game/hud.css">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0f1c;font-family:'Arial Black',Impact,system-ui,sans-serif;color:#fff}
+canvas{display:block}
+#select{position:fixed;inset:0;background:radial-gradient(circle at 50% 30%,#26305a,#0b0f1c);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.4vh;z-index:5}
+#select h1{margin:0;font-size:8vh;font-style:italic;color:#FFC21A;-webkit-text-stroke:.4vh #111;paint-order:stroke fill;text-shadow:.8vh .8vh 0 #b0121f}
+.row{display:flex;gap:2vw;align-items:flex-start}
+.col{background:rgba(0,0,0,.35);border-radius:2vh;padding:1.6vh 2vh;text-align:center}
+.col h2{margin:0 0 1vh;font-size:2.6vh;letter-spacing:.2vh}
+.cards{display:flex;gap:1.2vh;flex-wrap:wrap;justify-content:center;max-width:40vw}
+.card{width:15vh;cursor:pointer;border:.5vh solid transparent;border-radius:1.4vh;background:#151b33;padding:.8vh;transition:transform .1s}
+.card img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:1vh;display:block}
+.card .nm{font-size:1.6vh;margin-top:.6vh}
+.card.sel{border-color:#FFC21A;transform:translateY(-.6vh)}
+.p2 .card.sel{border-color:#3b8bff}
+.stage{width:24vh}.stage .sw{height:12vh;border-radius:1vh;display:flex;align-items:center;justify-content:center;font-size:2.4vh;font-style:italic;text-shadow:.3vh .3vh 0 #111}
+.stage small{display:block;font-size:1.2vh;color:#aab;margin-top:.4vh;font-family:system-ui}
+button{font:inherit;font-size:3vh;padding:1.2vh 5vh;border:.5vh solid #111;border-radius:1.4vh;background:#FFC21A;cursor:pointer;font-style:italic}
+.tog{font-size:1.8vh;padding:.6vh 1.6vh;margin-top:1vh}
+.help{font-family:system-ui;font-size:1.6vh;color:#cfd6ff;text-align:center;line-height:1.6}
+#hint{position:fixed;top:1.2vh;right:1.5vh;font-family:system-ui;font-size:1.4vh;color:rgba(255,255,255,.7);z-index:3}
+body.capture #select,body.capture #hint{display:none}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
+</head><body>
+<div id="hud" class="hud"></div>
+<div id="hint">Esc: character select · Enter: rematch</div>
+<div id="select">
+  <h1>KOL BRAWL</h1>
+  <div class="row">
+    <div class="col p1"><h2 style="color:#ff3b4a">P1</h2><div class="cards" id="p1cards"></div></div>
+    <div class="col"><h2>STAGE</h2><div class="cards" id="stagecards"></div><div style="margin-top:1.4vh">Stocks: <select id="stocks"><option>1</option><option>2</option><option selected>3</option><option>5</option></select></div></div>
+    <div class="col p2"><h2 style="color:#3b8bff">P2</h2><div class="cards" id="p2cards"></div><button class="tog" id="cpuTog">P2: CPU</button></div>
+  </div>
+  <button id="start">FIGHT!</button>
+  <div class="help">P1: A/D move · W jump (double jump) · S drop through platform · F attack (hold a direction for smash) · G special<br>P2: ←/→ move · ↑ jump · ↓ drop · K attack · L special. Break the glowing orb (3 hits), then press special to fire your FINISHER.</div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { Game, DT } from './game/engine.js';
+import { ROSTER } from './characters/registry.js';
+import { STAGES } from './stages/registry.js';
+
+const params = new URLSearchParams(location.search);
+const capture = params.has('capture');
+if (capture) document.body.classList.add('capture');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(capture ? 1 : Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.05;
+document.body.prepend(renderer.domElement);
+const game = new Game(renderer, document.getElementById('hud'));
+
+// ---- input ----
+const MAPS = [
+  { left: 'KeyA', right: 'KeyD', up: 'KeyW', down: 'KeyS', attack: 'KeyF', special: 'KeyG' },
+  { left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown', attack: 'KeyK', special: 'KeyL' },
+];
+const down = new Set(), pressed = new Set();
+addEventListener('keydown', (e) => { if (!down.has(e.code)) pressed.add(e.code); down.add(e.code); if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); });
+addEventListener('keyup', (e) => down.delete(e.code));
+const readInput = (m) => ({ x: (down.has(m.right) ? 1 : 0) - (down.has(m.left) ? 1 : 0), jump: pressed.has(m.up), down: down.has(m.down), attack: pressed.has(m.attack), special: pressed.has(m.special) });
+
+// ---- select screen ----
+const sel = { p1: ROSTER[0].id, p2: (ROSTER[1] || ROSTER[0]).id, stage: STAGES[0].id, cpu: true };
+function cards(el, key) {
+  el.innerHTML = ROSTER.map((f) => '<div class="card" data-id="' + f.id + '"><img src="' + f.portrait + '"><div class="nm">' + f.name.toUpperCase() + '</div></div>').join('');
+  el.querySelectorAll('.card').forEach((c) => c.onclick = () => { sel[key] = c.dataset.id; refresh(); });
+}
+cards(document.getElementById('p1cards'), 'p1'); cards(document.getElementById('p2cards'), 'p2');
+const sc = document.getElementById('stagecards');
+sc.innerHTML = STAGES.map((s) => '<div class="card stage" data-id="' + s.id + '"><div class="sw" style="background:' + s.thumbColor + '">' + s.name.toUpperCase() + '</div><small>' + s.subtitle + '</small></div>').join('');
+sc.querySelectorAll('.card').forEach((c) => c.onclick = () => { sel.stage = c.dataset.id; refresh(); });
+document.getElementById('cpuTog').onclick = () => { sel.cpu = !sel.cpu; refresh(); };
+function refresh() {
+  for (const k of ['p1', 'p2']) document.querySelectorAll('#' + k + 'cards .card').forEach((c) => c.classList.toggle('sel', c.dataset.id === sel[k]));
+  sc.querySelectorAll('.card').forEach((c) => c.classList.toggle('sel', c.dataset.id === sel.stage));
+  document.getElementById('cpuTog').textContent = sel.cpu ? 'P2: CPU' : 'P2: HUMAN';
+}
+refresh();
+let running = false, acc = 0, last = 0;
+async function start() {
+  document.getElementById('select').style.display = 'none';
+  await game.setup({ stage: sel.stage, fighters: [sel.p1, sel.p2], cpu: [false, sel.cpu], stocks: +document.getElementById('stocks').value, seed: (Math.random() * 1e9) | 0,
+    director: [{ t: 0, type: 'card', text: STAGES.find((s) => s.id === sel.stage).name.toUpperCase(), sub: 'GO!', dur: 1.6 }] });
+  running = true; acc = 0; last = performance.now();
+}
+document.getElementById('start').onclick = start;
+addEventListener('keydown', (e) => {
+  if (capture) return;
+  if (e.code === 'Escape') { running = false; document.getElementById('select').style.display = 'flex'; }
+  if (e.code === 'Enter') { if (!running || game.over) start(); }
+});
+if (!capture) {
+  const loop = (now) => {
+    requestAnimationFrame(loop);
+    if (!running) return;
+    acc += Math.min(0.1, (now - last) / 1000); last = now;
+    let first = true;
+    while (acc >= DT) { game.step([readInput(MAPS[0]), readInput(MAPS[1])]); if (first) { pressed.clear(); first = false; } acc -= DT; }
+    game.render(innerWidth, innerHeight);
+  };
+  requestAnimationFrame(loop);
+}
+
+// ---- deterministic capture API ----
+window.KB = {
+  async startMatch(o) { await game.setup(o); return true; },
+  step(n) { for (let i = 0; i < n; i++) game.step([]); return { t: game.t, over: game.over, p: game.fighters.map((f) => [Math.round(f.percent), f.stocks, f.state, f.hasFinisher]) }; },
+  render(w, h) { game.render(w, h); },
+  heroShot(w, h) { document.querySelector('.hud-panels').style.display = 'none'; document.querySelector('.hud-tags').style.display = 'none'; game.heroShot(w, h); },
+  state() { return { t: game.t, over: game.over, f: game.fighters.map((f) => ({ x: +f.x.toFixed(2), y: +f.y.toFixed(2), p: Math.round(f.percent), s: f.stocks, st: f.state, fin: f.hasFinisher })), orb: !!game.orb }; },
+};
+window.__ready = true;
+</script></body></html>

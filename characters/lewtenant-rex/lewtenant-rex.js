@@ -334,7 +334,8 @@ export function createFinisherFX(scene, character) {
     };
     ringV.position.copy(origin); ringV2.position.copy(origin);
     ringAnim(ringV, 0, 5, 0.9); ringAnim(ringV2, 0.12, 6.5, 1.0);
-    ringG.position.set(0, 0.06, 0); ringG2.position.set(0, 0.08, 0);
+    const rp = new THREE.Vector3(); character.root.getWorldPosition(rp);
+    ringG.position.set(rp.x, rp.y + 0.06, rp.z); ringG2.position.set(rp.x, rp.y + 0.08, rp.z);
     ringAnim(ringG, 0.02, 7, 1.0); ringAnim(ringG2, 0.18, 8, 1.1);
     light.position.copy(origin); light.intensity = on ? 60 * Math.max(0, 1 - u / 0.6) : 15 * charge;
     for (const p of projectiles) {

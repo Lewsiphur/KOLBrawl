@@ -18,3 +18,50 @@ Smash-style browser fighter with crypto Twitter KOLs. Built with three.js (vendo
 
 ## Previews
 `npm i`, then run `node tools/render-previews.mjs <rex|frisk> [hero|glb|video|frames|all]`. It uses headless Chrome (SwiftShader) and ffmpeg, and steps time deterministically.
+
+
+## v3: Stages + playable game
+
+Open **play.html**. You pick fighters and a stage, then fight to 3 stocks. P2 is the CPU by default.
+
+    cd /workspace/KOLBrawl && python3 -m http.server 8080
+    # then open http://localhost:8080/play.html   (index.html = character viewer, it links to play.html)
+
+### Controls
+| | Move | Jump | Attack (neutral/air = jab, left/right + attack on ground = smash) | Special / Finisher |
+|---|---|---|---|---|
+| P1 | A / D | W (double jump in air), S = drop through soft platform | F | G (when the finisher meter is full, G fires the finisher) |
+| P2 | ← / → | ↑, ↓ = drop | K | L |
+
+Enter = start / rematch, Esc = back to character select.
+
+### Rules
+- Damage % rises with each hit. Knockback grows with % and is scaled by the victim's weight (Smash-style). Hits cause hitstun, hitstop, sparks and screen shake.
+- 3 stocks. Leaving the blast zone means a ring-out: you get a blast VFX, then respawn on a platform with a short invincibility.
+- **Orbs** float in now and then. A few hits break one, and whoever breaks it gets their **finisher** (Rex: _Liquidation_ → "LIQUIDATED!", Frisk: _Rug Phase_ → "PHASED OUT!"). The finisher plays the full animation + VFX and deals heavy damage/knockback.
+- "GAME!" shows when only one fighter has stocks left.
+
+### Stages (stages/*.js, registered in stages/registry.js)
+- **FTX Arena**: a main stage plus two floating soft platforms, a 350-member instanced bobbing crowd, an FTT/USD candle screen and red tickers. **Hazard: FTT coin.** A siren and red flash warn you 2 s ahead, then a giant gold "FTT" coin rolls across the stage (15%, strong knockback). Jump over it or stand on a platform.
+- **FTX HQ Bahamas**: a wooden terrace, a yacht dock ("MARGIN CALL"), two awning soft platforms, palms, a pool and glass towers. **Hazard: BANKRUPTCY STORM.** The sky darkens, rain falls and wind pushes fighters sideways. Lightning strikes are telegraphed by ground markers about 1.1 s before each bolt (12%, launches upward).
+- Hazards run automatically (arena every ~14 s, storm every ~18 s).
+
+Each stage file exports data (spawns, platform colliders with solid/soft, camera bounds, blast zone, hero camera) plus build() and a hazard object.
+
+### Adding a fighter
+1. Create characters/<id>/<id>.js. It must export build() (returns { root, mixer, clips: { idle, run, jump, finisher } }) and createFinisherFX(scene, character), the same contract as Rex/Frisk.
+2. Add one entry to ROSTER in **characters/registry.js**:
+   - Identity: id, name, handle, portrait, color, module path, scale, height.
+   - hurt circle and stats (weight, walk, air, jump, doubleJump, gravity, maxFall).
+   - moves.jab / moves.smash: melee frame data + hitbox.
+   - moves.special: 'projectile' | 'dash'.
+   - finisher: name, title, duration, impact time, damage/base/growth/angle/range, impactLocal, fxSpace.
+3. Done. The select screen, HUD, AI and engine read everything from the registry.
+
+### Adding a stage
+Copy stages/ftx-arena.js, then edit its data block plus build()/hazard. Register it in stages/registry.js.
+
+### Rendering previews
+    node tools/render-gameplay.mjs stills   # previews/stage-*.png (1600x900)
+    node tools/render-gameplay.mjs video    # previews/gameplay-preview.mp4 (scripted director, deterministic seed)
+
