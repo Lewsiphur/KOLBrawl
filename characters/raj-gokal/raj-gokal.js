@@ -7,8 +7,8 @@ import { makeToyFighter } from '../common/toy.js';
 function rajExtras(K) {
   const { mat, mesh, nodes, sph } = K, h = nodes.head, hn = nodes.hair, sp = nodes.spine;
   const beard = mat(0x1c1512, { roughness: 0.8, clearcoat: 0.08 });
-  // fuller beard: rounded cheeks and a thick chin mass under the builder's beard shell
-  for (const sx of [1, -1]) mesh(sph(0.16, 18, 12), beard, h, [sx * 0.36, 0.3, 0.25], [0, sx * 0.55, 0], [0.55, 1.2, 0.8]);
+  // v3.16.0: full beard = builder's jaw shell + a tapered chin (face.beardShape) + slim cheek fill blending into the sideburns
+  for (const sx of [1, -1]) mesh(sph(0.15, 20, 14), beard, h, [sx * 0.37, 0.33, 0.2], [0, sx * 0.55, sx * 0.12], [0.42, 1.15, 0.7]);
   // thick mustache over the grin
   for (const sx of [1, -1]) mesh(sph(0.07, 14, 10), beard, h, [sx * 0.08, 0.345, 0.49], [0, 0, sx * 0.25], [1.5, 0.6, 0.6]);
   // short top: soft swept volume on the faded sides
@@ -67,7 +67,7 @@ const F = makeToyFighter({
   id: 'raj-gokal', name: 'Raj Gokal', handle: '@rajgokal', seed: 84, finisherName: 'Mainnet Launch', impact: IMP, duration: DUR, swagger: 1.0,
   colors: { skin: 0xB9825A, hair: 0x17120f, brow: 0x17120f, top: 0x34363E, pants: 0x2C2E36, shoe: 0x1C1714, sole: 0x120E0C, accent: 0x8F5BFF, pupil: 0x2a1a10, mouth: 0x5a1e22 },
   hair: 'short', fade: true, topStyle: 'suit', shirt: 0xF6F6F4, tie: 0x4A4FA8,
-  face: { lids: 0.25, beard: 1.0, facialColor: 0x1c1512, smile: 1.0, jaw: 1.1, nose: 1.15, browW: 1.2 },
+  face: { lids: 0.25, beard: 1.0, beardShape: 'tapered', facialColor: 0x1c1512, smile: 1.2, mouthZ: 0.05, jaw: 1.1, nose: 1.15, browW: 1.2 },
   fxColor: 0x8F5BFF, extras: rajExtras, finisherPose, finisherFX,
 });
 export const { CHARACTER, FINISHER_IMPACT, build, prepareExport, createFinisherFX } = F;

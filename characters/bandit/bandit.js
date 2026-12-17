@@ -9,8 +9,18 @@ function banditExtras(K) {
   const { mat, mesh, nodes, sph } = K, h = nodes.head, hn = nodes.hair, sp = nodes.spine;
   const hair = mat(0xA8745A, { roughness: 0.6, clearcoat: 0.25 }), hairHi = mat(0xB9856A, { roughness: 0.6, clearcoat: 0.25 });
   // soft hair cap covering the crown and back, with a jagged fringe of pointed bangs hanging over the forehead
-  mesh(new THREE.SphereGeometry(0.53, 40, 20, 0, Math.PI * 2, 0, Math.PI * 0.5), hair, hn, [0, 0.03, -0.05], [-0.55, 0, 0], [1.0, 1.04, 1.0], 0.025);
-  for (let i = 0; i < 9; i++) { const a2 = -1.0 + i * 0.25; mesh(new THREE.ConeGeometry(0.08, 0.3, 7), i % 2 ? hairHi : hair, hn, [Math.sin(a2) * 0.44, 0.2 - 0.03 * (i % 2), Math.cos(a2) * 0.42], [Math.PI - 0.12, 0, -a2 * 0.35], [1, 1, 0.55]); }
+  // v3.16.0: hair cap + a jagged fringe that follows the cap surface (each strand lies along a meridian, tip pointing down),
+  // so the bangs read as one clean, connected hairline instead of floating shards; thin arched brows sit just under the tips
+  const capRot = -0.68, capC = [0, 0.03, -0.05];
+  mesh(new THREE.SphereGeometry(0.53, 48, 24, 0, Math.PI * 2, 0, Math.PI * 0.5), hair, hn, capC, [capRot, 0, 0], [1.0, 1.04, 1.0], 0.025);
+  const capF = new THREE.Group(); capF.position.set(...capC); capF.rotation.x = capRot; capF.scale.set(1.0, 1.04, 1.0); hn.add(capF);
+  for (let i = 0; i < 13; i++) { const az = -1.2 + i * 0.2, L = 0.17 + 0.05 * ((i * 5) % 3) / 2;
+    const st = new THREE.Group(); st.rotation.set(0, az, 0, 'YXZ'); capF.add(st);
+    const el = new THREE.Group(); el.rotation.x = -(0.07 - 0.008 * ((i * 3) % 4)); st.add(el); // local +Z -> surface point at that elevation
+    mesh(new THREE.ConeGeometry(0.068, L, 8), i % 2 ? hairHi : hair, el, [0, 0, 0.528], [0, 0, Math.PI], [1, 1, 0.42], 0.03);
+  }
+  const browM = mat(0x5A4036, { roughness: 0.6 });
+  for (const sx of [1, -1]) K.tube([[sx * 0.1, 0.8, 0.397], [sx * 0.18, 0.818, 0.372], [sx * 0.27, 0.806, 0.325], [sx * 0.33, 0.775, 0.28]], 0.012, browM, h, 16);
   for (const sx of [1, -1]) mesh(sph(0.14, 16, 12), hair, hn, [sx * 0.47, 0.02, 0.02], [0, 0, 0], [0.6, 1.3, 1.0]); // side locks by the ears
   // chunky over-ear headphones: band over the top with a pale stripe, round cups with silver rings and a blue accent
   const blk = mat(0x1A1A20, { roughness: 0.4, clearcoat: 0.5 }), silver = mat(0xC9CED6, { roughness: 0.25, metalness: 0.6 }), blue = mat(0x3E6FD8, { roughness: 0.35 });
@@ -72,7 +82,7 @@ const F = makeToyFighter({
   id: 'bandit', name: 'Bandit', handle: '@banditxbt', seed: 19, finisherName: 'Inner Monologue', impact: IMP, duration: DUR, swagger: 0.8,
   colors: { skin: 0xF1EBDD, hair: 0xA8745A, brow: 0x3A2E2A, top: 0xEDE6D2, pants: 0x3A3D4A, shoe: 0x2A2622, sole: 0xE8E4DC, accent: 0xC9A6FF, pupil: 0x0c0c10, mouth: 0x8a4a4a },
   hair: 'none', topStyle: 'vest', shirt: 0xF8F8F6, tie: 0x6A5A8A, trim: 0x6E1F2E,
-  face: { bigEyes: true, lids: 0.0, smile: 0.45, browW: 0.9, browY: 0.22 },
+  face: { bigEyes: true, lids: 0.0, smile: 0.45, noBrows: true },
   fxColor: 0xC9A6FF, extras: banditExtras, finisherPose, finisherFX,
 });
 export const { CHARACTER, FINISHER_IMPACT, build, prepareExport, createFinisherFX } = F;

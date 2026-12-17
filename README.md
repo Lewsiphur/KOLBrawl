@@ -189,3 +189,13 @@ Tools: `node tools/test-fighters.mjs [align|func|match|all] [ids]` (headless che
 - Removed fighters **Quantum Clavicular** (v3.12.0) and **Bitcoin Little Pump** (v3.13.0): deleted characters/quantum-clavicular/, characters/bitcoin-little-pump/, their hero previews and portrait crops, and both entries in characters/registry.js.
 - Removed their 'qubit' and 'candle' projectile meshes from game/engine.js. The v3.12.0 and v3.13.0 notes above are kept as history only; those files no longer exist.
 - Roster is now 12: Lewtenant Rex, Frisk, FrankDGods, Toly, Loshmi, Vo, Threadguy, Razmer, Ansem, Raj Gokal, Bandit, Easy Eats Bodega.
+
+## v3.16.0: Fighter visual upgrade (Visual Elevation Part 1)
+- New characters/common/finish.js, used by the shared toy builder plus Rex and Frisk, so all 12 fighters get it. It sorts materials into glossy (eyes, lenses, buttons, accessories), satin vinyl (skin, plastic) and soft matte cloth, hair and fur (with sheen), and adds a subtle fresnel rim so silhouettes stand out. Only materials change: bones, clips and the glTF export are untouched.
+- Shared builder: sleeve cuffs and pant hems on every toy fighter; the vest now has a real V-neck trim plus a hem band; a softer, higher-resolution hair fade with no seam artifacts; new face.beardShape 'tapered' and face.mouthZ options.
+- Ansem: the bat is now gripped in his right fist (parented to handR). A deterministic wrist driven by the arm pose keeps it upright at rest, cocks it back on windup and swings it out on jab, smash, special and the ultimate.
+- Razmer: the wine glass is held by its stem inside his right fist, with curled fingers and a thumb.
+- Raj Gokal: a tapered full beard replaces the round chin lump, and his grin sits on top of the beard.
+- Bandit: proper maroon V-neck vest trim; a jagged fringe that follows the hairline; thin, soft arched brows.
+- Hero studio (index.html): radial backdrop, warm and cool kicker lights, tighter shadows, 2x supersampled hero renders.
+- All 12 .glb files re-exported and all 12 previews/<id>-hero.png re-rendered. Before/after images: previews/compare-ansem.png, compare-razmer.png, compare-raj-gokal.png, compare-bandit.png.

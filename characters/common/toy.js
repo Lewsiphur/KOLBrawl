@@ -1,6 +1,7 @@
 // Shared big-headed vinyl-toy fighter builder (same rig/clip contract as Rex & Frisk).
 // A character file calls makeToyFighter(spec) and re-exports build / createFinisherFX / CHARACTER / FINISHER_IMPACT / prepareExport.
 import * as THREE from 'three';
+import { finishRoot } from './finish.js';
 const S = Math.sin, C = Math.cos, TAU = Math.PI * 2;
 export const lerpKeys = (keys, t) => {
   if (t <= keys[0][0]) return keys[0][1];
@@ -21,7 +22,7 @@ export function makeToyFighter(spec) {
     const M = {
       skin: mat(c.skin, { roughness: 0.5, clearcoat: 0.45 }), hair: mat(c.hair, { roughness: 0.6, clearcoat: 0.3, clearcoatRoughness: 0.5 }),
       top: mat(c.top, { roughness: 0.65, clearcoat: 0.2 }), pants: mat(c.pants, { roughness: 0.6, clearcoat: 0.25 }), shoe: mat(c.shoe), sole: mat(c.sole),
-      eye: mat(c.eye, { roughness: 0.2, clearcoat: 1 }), pupil: mat(c.pupil, { roughness: 0.15, clearcoat: 1 }), shine: mat(0xffffff, { emissive: 0xffffff, emissiveIntensity: 0.6 }),
+      eye: mat(c.eye, { roughness: 0.2, clearcoat: 1 }), pupil: mat(c.pupil, { roughness: 0.15, clearcoat: 1 }), shine: mat(0xffffff, { emissive: 0xffffff, emissiveIntensity: 1.0, roughness: 0.1 }),
       brow: mat(c.brow ?? c.hair, { roughness: 0.6 }), mouth: mat(c.mouth, { roughness: 0.6 }), tooth: mat(0xffffff, { roughness: 0.2 }), tongue: mat(0xe0606a),
       accent: mat(c.accent), white: mat(0xf4f4f4, { roughness: 0.5 }), dark: mat(0x16161c, { roughness: 0.45 }),
       lid: mat(new THREE.Color(c.skin).multiplyScalar(0.86).getHex(), { roughness: 0.5, clearcoat: 0.45 }),
@@ -39,7 +40,11 @@ export function makeToyFighter(spec) {
     const cap = (r, l, a = 8, b = 18) => new THREE.CapsuleGeometry(r, l, a, b);
     const tube = (pts, r, m, parent, seg = 24) => mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), seg, r, 8, false), m, parent);
     const R = rng(spec.seed || 7);
-    const K = { THREE, M, mat, node, mesh, sph, cap, tube, nodes, R, c, canvasTex };
+    // v3.16.0 feathered alpha masks: stubble shells and hair fades blend into the skin instead of ending on a hard seam
+    const featherTex = canvasTex(64, 64, (g, w, h) => { const d = g.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const u = x / (w - 1), v = y / (h - 1); const e = Math.min(u, 1 - u, v, 1 - v); const a = Math.max(0, Math.min(1, e / 0.14)); const i = (y * w + x) * 4; d.data[i] = d.data[i + 1] = d.data[i + 2] = 255; d.data[i + 3] = Math.round(255 * a * a * (3 - 2 * a)); } g.putImageData(d, 0, 0); });
+    const fadeTex = canvasTex(8, 64, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.85)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+    const softMat = (color, tex) => { const m = mat(color, { map: tex, transparent: true, depthWrite: false, roughness: 0.82, clearcoat: 0.0 }); m.userData.toyFinished = true; return m; }; // no rim/sheen on blend shells
+    const K = { THREE, M, mat, node, mesh, sph, cap, tube, nodes, R, c, canvasTex, featherTex, fadeTex, softMat };
 
     const root = node('root', null);
     root.userData = { character: spec.name, handle: spec.handle, game: 'KOL Brawl', finisher: CHARACTER.finisher };
@@ -47,20 +52,24 @@ export function makeToyFighter(spec) {
     const bulk = spec.bulk || 1;
     mesh(sph(0.26), M.pants, hips, [0, 0.04, 0], [0, 0, 0], [1.15 * bulk, 0.8, 0.95 * bulk], 0.05);
     const legGeo = cap(0.12 * bulk, 0.2), shoeGeo = sph(0.16, 26, 16);
+    const hemM = mat(new THREE.Color(c.pants).multiplyScalar(0.72).getHex(), { roughness: 0.7, clearcoat: 0.1 });
     for (const [n, sx] of [['legL', 1], ['legR', -1]]) {
       const leg = node(n, hips, [sx * 0.15 * bulk, 0, 0]);
       mesh(legGeo, M.pants, leg, [0, -0.2, 0], [0, 0, 0], [1, 1, 1], 0.06);
       mesh(shoeGeo, M.shoe, leg, [0, -0.43, 0.06], [0, 0, 0], [1, 0.62, 1.45], 0.05);
       mesh(shoeGeo, M.sole, leg, [0, -0.5, 0.06], [0, 0, 0], [1.05, 0.25, 1.5]);
+      if (spec.cuffs !== false) mesh(new THREE.TorusGeometry(0.118 * bulk, 0.022, 10, 28), hemM, leg, [0, -0.33, 0], [Math.PI / 2, 0, 0]); // v3.16.0 pant hem
     }
     const spine = node('spine', hips, [0, 0.05, 0]);
     K.torso = mesh(cap(0.3 * bulk, 0.22, 10, 26), M.top, spine, [0, 0.33, 0], [0, 0, 0], [1.1, 1, 0.85], 0.04);
     const sleeveM = spec.sleeve ? mat(spec.sleeve, { roughness: 0.6, clearcoat: 0.2 }) : M.top;
     const handM = spec.hand ? mat(spec.hand) : M.skin;
+    const cuffM = mat(new THREE.Color(spec.sleeve ?? c.top).multiplyScalar(0.78).getHex(), { roughness: 0.7, clearcoat: 0.1 });
     for (const [n, sx] of [['armL', 1], ['armR', -1]]) {
       const arm = node(n, spine, [sx * 0.33 * bulk, 0.55, 0], [0, 0, sx * 0.32]);
       mesh(cap(0.085 * bulk, 0.28, 8, 16), sleeveM, arm, [0, -0.2, 0], [0, 0, 0], [1, 1, 1], 0.06);
       mesh(sph(0.095, 20, 14), handM, arm, [0, -0.44, 0.02], [0, 0, 0], [1, 1.05, 1], 0.06);
+      if (spec.cuffs !== false) mesh(new THREE.TorusGeometry(0.084 * bulk, 0.02, 10, 26), cuffM, arm, [0, -0.345, 0], [Math.PI / 2, 0, 0]); // v3.16.0 sleeve cuff
       mesh(sph(0.04, 12, 10), handM, arm, [-sx * 0.07, -0.4, 0.06]);
       node(n === 'armL' ? 'handL' : 'handR', arm, [0, -0.46, 0.04]);
     }
@@ -78,7 +87,12 @@ export function makeToyFighter(spec) {
       mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.1, 24), sm, spine, [0, 0.68, 0]);
       if (spec.tie !== null) { const tm = mat(spec.tie ?? 0x22222a); mesh(new THREE.BoxGeometry(0.07, 0.26, 0.03), tm, spine, [0, 0.5, 0.27], [-0.12, 0, 0]); mesh(sph(0.04, 12, 10), tm, spine, [0, 0.64, 0.25]); }
       for (const sx of [1, -1]) mesh(new THREE.BoxGeometry(0.09, 0.3, 0.035), top === 'vest' ? M.top : mat(new THREE.Color(c.top).multiplyScalar(0.85).getHex()), spine, [sx * 0.1, 0.5, 0.262], [-0.1, 0, sx * 0.38]);
-      if (top === 'vest') { mesh(new THREE.TorusGeometry(0.2, 0.02, 8, 30, Math.PI), mat(spec.trim ?? 0x7a1f2b), spine, [0, 0.42, 0.24], [0, 0, Math.PI]); }
+      if (top === 'vest') { // v3.16.0: V-neck trim running from the shoulders down to the sternum, plus a matching hem band
+        const tm = mat(spec.trim ?? 0x7a1f2b, { roughness: 0.62 });
+        for (const sx of [1, -1]) tube([[sx * 0.2, 0.655, 0.17], [sx * 0.14, 0.58, 0.245], [sx * 0.07, 0.48, 0.282], [sx * 0.012, 0.395, 0.294]], 0.02, tm, spine, 20);
+        mesh(sph(0.026, 12, 8), tm, spine, [0, 0.392, 0.292], [0, 0, 0], [1, 1, 0.7]);
+        mesh(new THREE.TorusGeometry(0.33, 0.022, 8, 40), tm, spine, [0, 0.13, 0], [Math.PI / 2, 0, 0], [1.0, 0.79, 1]);
+      }
     }
     if (top === 'hoodie') {
       mesh(new THREE.TorusGeometry(0.2, 0.09, 12, 30), M.top, spine, [0, 0.66, -0.06], [Math.PI / 2 - 0.3, 0, 0], [1.1, 1, 1], 0.04);
@@ -94,6 +108,7 @@ export function makeToyFighter(spec) {
       for (let i = 0; i < n; i++) { const a = (i / n) * TAU, fr = Math.max(0, C(a)); const z = C(a) * (0.2 + 0.08 * fr) + 0.02; const y = 0.68 - dy - fr * fr * (0.1 + k * 0.05); mesh(sph(0.032 + 0.006 * (k % 2), 10, 8), bm, spine, [S(a) * (rx + 0.04 * fr), y, z]); } });
     buildHead(K, spec);
     if (spec.extras) spec.extras(K);
+    finishRoot(root); // v3.16.0 shared vinyl finish (glossy / satin / cloth separation + fresnel rim)
     const rest = {};
     root.traverse((o) => { if (nodes[o.name] === o) rest[o.name] = { rot: o.rotation.clone(), pos: o.position.clone(), scl: o.scale.clone() }; });
     const ch = { root, nodes, rest, outlines };
@@ -141,16 +156,21 @@ function buildHead(K, spec) {
   if (!f.noBrows) { const bg = cap(0.04 * (f.browW || 1), 0.2, 6, 12); const bt = f.browTilt || 0;
     for (const sx of [1, -1]) mesh(bg, M.brow, head, [sx * ex, ey + (f.browY ?? 0.2) * (f.bigEyes ? 1.15 : 1), 0.44 - (f.browIn || 0)], [0.2, sx * 0.3, Math.PI / 2 + sx * (0.12 + bt)], [1, 1, 0.75]); }
   // mouth
-  const jaw = node('jaw', head, [f.mouthX || 0, f.mouthY ?? 0.26, 0.44]);
+  const jaw = node('jaw', head, [f.mouthX || 0, f.mouthY ?? 0.26, 0.44 + (f.mouthZ || 0)]);
   if (f.smile) { mesh(new THREE.SphereGeometry(0.1, 24, 12, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5), M.mouth, jaw, [0, 0.02, 0], [0, 0, 0], [1.4 * f.smile, 0.9, 0.5], 0.06); mesh(new THREE.BoxGeometry(0.2 * f.smile, 0.035, 0.03), M.tooth, jaw, [0, 0.005, 0.03]); }
   else mesh(sph(0.06, 20, 12), M.mouth, jaw, [0, 0, 0], [0, 0, f.smirk || 0], [1.4, 0.45, 0.45], 0.08);
   // facial hair
   const fh = f.facialColor != null ? mat(f.facialColor, { roughness: 0.7 }) : M.hair;
   if (f.stubble || f.beard) {
-    const bm = f.beard ? fh : M.stub, s = f.beard ? 1.06 : 1.015;
+    const bm = f.beard ? fh : M.stub, s = f.beard ? (f.beardShape === 'tapered' ? 1.04 : 1.06) : 1.015;
     mesh(new THREE.SphereGeometry(0.5, 40, 16, Math.PI * 0.5 - 1.5, 3.0, Math.PI * 0.6, Math.PI * 0.32), bm, head, [0, 0.5, 0.01], [0, 0, 0], [s * jawW, s * 1.06, s * 0.95]);
     mesh(new THREE.SphereGeometry(0.34, 36, 14, Math.PI * 0.5 - 1.4, 2.8, Math.PI * 0.45, Math.PI * 0.4), bm, head, [0, 0.27, 0.13], [0.2, 0, 0], [1.05 * s * jawW, 0.8 * s + (jawW - 1) * 0.6, s]);
-    if (f.beard) mesh(sph(0.2), fh, head, [0, 0.08, 0.33], [0.3, 0, 0], [1.5 * (f.beard || 1), 0.9 * (f.beard || 1), 0.9]);
+    if (f.beard && f.beardShape === 'tapered') { // v3.16.0: tapered full beard following the jaw down to a rounded point
+      const g = new THREE.SphereGeometry(0.24, 40, 28), P = g.attributes.position;
+      for (let i = 0; i < P.count; i++) { const y = P.getY(i) / 0.24; const t = y < 0 ? 1 + y * 0.52 : 1 - y * 0.08; P.setX(i, P.getX(i) * t); P.setZ(i, P.getZ(i) * (y < 0 ? 1 + y * 0.3 : 1)); }
+      g.computeVertexNormals();
+      mesh(g, fh, head, [0, 0.12, 0.29], [0.4, 0, 0], [1.3 * (f.beard || 1), 1.05, 0.74], 0.03);
+    } else if (f.beard) mesh(sph(0.2), fh, head, [0, 0.08, 0.33], [0.3, 0, 0], [1.5 * (f.beard || 1), 0.9 * (f.beard || 1), 0.9]);
   }
   if (f.mustache) for (const sx of [1, -1]) mesh(cap(0.028 * f.mustache, 0.1, 6, 10), fh, head, [sx * 0.06, 0.335, 0.5], [0, -sx * 0.4, Math.PI / 2 + sx * 0.28], [1, 1, 0.8]);
   if (f.whiskers) for (const sx of [1, -1]) tube([[sx * 0.08, 0.34, 0.5], [sx * 0.15, 0.25, 0.5], [sx * 0.17, 0.0, 0.45], [sx * 0.16, -0.32, 0.42]], 0.028, M.white, head);
@@ -178,9 +198,9 @@ function buildHair(K, spec) {
   if (style === 'short') { // short buzz with a clean hairline (cap sits just outside the head shell, no z-fighting)
     hair.children.length = 0;
     mesh(new THREE.SphereGeometry(0.538, 48, 24, 0, Math.PI * 2, 0, Math.PI * 0.4), M.hair, hair, [0, 0.0, -0.02], [-0.12, 0, 0], [0.965, 1.02, 0.93], 0.02);
-    if (spec.fade) mesh(new THREE.SphereGeometry(0.53, 48, 8, 0, Math.PI * 2, Math.PI * 0.4, Math.PI * 0.1), M.stub, hair, [0, 0.0, -0.02], [-0.12, 0, 0], [0.965, 1.02, 0.93]);
+    if (spec.fade) mesh(new THREE.SphereGeometry(0.548, 64, 16, 0, Math.PI * 2, Math.PI * 0.4, Math.PI * 0.12), K.softMat(M.stub.color.getHex(), K.fadeTex), hair, [0, 0.0, -0.02], [-0.12, 0, 0], [0.965, 1.02, 0.93]);
   }
-  if (style === 'buzz' && spec.fade) mesh(new THREE.SphereGeometry(0.503, 40, 10, 0, Math.PI * 2, Math.PI * 0.42, Math.PI * 0.14), K.M.stub, hair, [0, 0.02, -0.03], [-0.45, 0, 0], [1.0, 1.06, 1.0]);
+  if (style === 'buzz' && spec.fade) mesh(new THREE.SphereGeometry(0.503, 40, 10, 0, Math.PI * 2, Math.PI * 0.42, Math.PI * 0.14), K.softMat(K.M.stub.color.getHex(), K.fadeTex), hair, [0, 0.02, -0.03], [-0.45, 0, 0], [1.0, 1.06, 1.0]);
   if (style === 'swept') { mesh(sph(0.3, 24, 16), M.hair, hair, [0, 0.38, 0.06], [-0.4, 0, 0], [1.45, 0.75, 1.5]); }
   if (style === 'messy') for (let i = 0; i < 9; i++) { const a = -0.9 + i * 0.22; mesh(new THREE.ConeGeometry(0.09, 0.34, 8), M.hair, hair, [S2(a) * 0.48, 0.08 + 0.05 * (i % 2), 0.28 + C2(a) * 0.12], [1.9 + 0.2 * R(), 0, -a * 0.9], [1, 1, 0.7]); }
 }

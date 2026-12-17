@@ -14,8 +14,8 @@ function razmerExtras(K) {
   // silver chain bracelet on the left wrist (armL)
   const silver = mat(0xC8CCD4, { roughness: 0.25, metalness: 0.8, clearcoat: 0.6 });
   mesh(new THREE.TorusGeometry(0.1, 0.018, 8, 24), silver, nodes.armL, [0, -0.37, 0.01], [Math.PI / 2, 0, 0]);
-  // wine glass in the right hand: stem + foot + bowl with red wine, tilted slightly
-  const glass = new THREE.Group(); glass.position.set(0, -0.2, 0.1); glass.rotation.set(-0.1, 0, 0.3); nodes.handR.add(glass);
+  // v3.16.0: wine glass gripped by the stem inside the right fist (stem runs through the fist, bowl sits just above the knuckles)
+  const glass = new THREE.Group(); glass.name = 'wineGlass'; glass.position.set(0, -0.15, 0.06); glass.rotation.set(-0.05, 0, 0.32); nodes.handR.add(glass);
   const clear = new THREE.MeshPhysicalMaterial({ color: 0xE8F0F4, roughness: 0.05, transmission: 0.6, transparent: true, opacity: 0.38, clearcoat: 1, side: THREE.DoubleSide });
   const wine = mat(0x5A0E1C, { roughness: 0.15, clearcoat: 1 });
   const stemM = new THREE.MeshPhysicalMaterial({ color: 0xE8F0F4, roughness: 0.05, transparent: true, opacity: 0.55, clearcoat: 1 });
@@ -24,6 +24,9 @@ function razmerExtras(K) {
   mesh(new THREE.SphereGeometry(0.15, 28, 18, 0, Math.PI * 2, Math.PI * 0.42, Math.PI * 0.58), clear, glass, [0, 0.33, 0], [0, 0, 0], [1, 1.15, 1]);
   mesh(new THREE.SphereGeometry(0.135, 24, 12, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5), wine, glass, [0, 0.36, 0], [0, 0, 0], [1, 0.9, 1]);
   mesh(new THREE.CylinderGeometry(0.135, 0.135, 0.005, 24), wine, glass, [0, 0.362, 0]);
+  // fingers curled around the stem + thumb on top, so the grip reads clearly
+  for (let i = 0; i < 3; i++) mesh(new THREE.TorusGeometry(0.03, 0.022, 8, 16, Math.PI * 1.25), K.M.skin, glass, [0, 0.075 + i * 0.04, 0], [Math.PI / 2, 0, -Math.PI * 0.12]);
+  mesh(K.cap(0.022, 0.05, 6, 10), K.M.skin, glass, [0.03, 0.17, 0.025], [0.2, 0, -0.6]);
 }
 const IMP = 1.75, DUR = 3.1;
 // Vintage Reserve: swirls the glass and sniffs -> raises it in a toast -> tips it as a giant wave of red wine crashes onto the target at IMP

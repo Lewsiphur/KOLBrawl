@@ -1,6 +1,7 @@
 // Lewtenant Rex — procedural vinyl-toy fighter for KOL Brawl.
 // Built from primitives with an Object3D pivot hierarchy. Faces +Z. Units ~ meters (height ≈ 3.2).
 import * as THREE from 'three';
+import { finishRoot } from '../common/finish.js';
 
 export const CHARACTER = {
   id: 'lewtenant-rex',
@@ -164,6 +165,7 @@ export function buildLewtenantRex() {
   const tail2 = node('tail2', tail1, [0, 0, -0.48], [-0.15, 0, 0]);
   mesh(new THREE.ConeGeometry(0.17, 0.46, 24), M.skin, tail2, [0, 0, -0.16], [-Math.PI / 2, 0, 0]);
 
+  finishRoot(root); // v3.16.0 shared vinyl finish
   const rest = {};
   root.traverse((o) => { if (nodes[o.name] === o) rest[o.name] = { rot: o.rotation.clone(), pos: o.position.clone(), scl: o.scale.clone() }; });
   const clips = buildClips(nodes, rest);

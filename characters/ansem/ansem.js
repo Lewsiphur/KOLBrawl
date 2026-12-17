@@ -43,15 +43,28 @@ function ansemExtras(K) {
   const pin = new THREE.Group(); pin.position.set(0.2, 0.44, 0.28); sp.add(pin);
   mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.015, 20), mat(0xD8B24A, { roughness: 0.3, metalness: 0.6 }), pin, [0, 0, 0], [Math.PI / 2, 0, 0]);
   mesh(sph(0.034, 14, 10), mat(0x4CC25A, { roughness: 0.3, clearcoat: 0.8 }), pin, [0, 0, 0.01], [0, 0, 0], [1, 1, 0.4]);
-  // wooden baseball bat resting on the right shoulder
-  const bat = new THREE.Group(); bat.position.set(-0.5, 0.5, 0.02); bat.rotation.set(-0.25, 0, 0.35); sp.add(bat); // resting on the right shoulder, leaning back
-  const wood = mat(0xD9B36C, { roughness: 0.55, clearcoat: 0.3 });
-  mesh(new THREE.CylinderGeometry(0.035, 0.03, 0.3, 14), wood, bat, [0, 0.05, 0]);
-  mesh(new THREE.CylinderGeometry(0.075, 0.038, 0.75, 16), wood, bat, [0, 0.55, 0], [0, 0, 0], [1, 1, 1], 0.04);
-  mesh(sph(0.075, 16, 10), wood, bat, [0, 0.92, 0], [0, 0, 0], [1, 0.6, 1]);
-  mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.025, 14), wood, bat, [0, -0.1, 0]);
+  // v3.16.0: wooden baseball bat gripped in the right fist (parented to handR, so it follows every swing). At rest it leans
+  // back over his right shoulder; batWrist() below rotates it from the wrist so it extends forward when the arm strikes.
+  const bat = new THREE.Group(); bat.name = 'ansemBat'; bat.position.set(0, -0.01, 0.03); nodes.handR.add(bat);
+  const wood = mat(0xD9B36C, { roughness: 0.45, clearcoat: 0.6 }), grip = mat(0x2A2420, { roughness: 0.75 });
+  mesh(new THREE.CylinderGeometry(0.03, 0.028, 0.34, 14), grip, bat, [0, 0.04, 0]); // taped grip inside the fist
+  mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.03, 16), wood, bat, [0, -0.14, 0]); // knob
+  mesh(new THREE.CylinderGeometry(0.036, 0.03, 0.12, 14), wood, bat, [0, 0.26, 0]); // handle taper
+  mesh(new THREE.CylinderGeometry(0.085, 0.038, 0.74, 18), wood, bat, [0, 0.69, 0], [0, 0, 0], [1, 1, 1], 0.04); // barrel
+  mesh(sph(0.085, 18, 10), wood, bat, [0, 1.06, 0], [0, 0, 0], [1, 0.55, 1]);
+  batWrist({ root: K.root, nodes, rest: { armR: { rot: nodes.armR.rotation.clone() } } });
 }
 const IMP = 1.8, DUR = 3.2;
+// wrist: bat angle relative to the arm (measured from the arm's down axis toward forward). Rest = up and back over the shoulder,
+// fully struck (arm swung ~1.6 rad forward) = extending straight out past the fist. Deterministic, driven only by the arm pose.
+const BAT_REST = Math.PI + 0.12, BAT_STRUCK = 0.22, BAT_K = (BAT_REST - BAT_STRUCK) / 1.6;
+function batWrist(ch) {
+  const bat = ch.nodes.handR && ch.nodes.handR.getObjectByName('ansemBat'); if (!bat) return;
+  const rx0 = ch.rest && ch.rest.armR ? ch.rest.armR.rot.x : 0;
+  const fwd = Math.max(-0.5, Math.min(1.6, -(ch.nodes.armR.rotation.x - rx0)));
+  const phi = BAT_REST - BAT_K * fwd;
+  bat.rotation.set(Math.PI - phi, 0, 0.44 * (1 - Math.max(0, fwd) / 1.6) + 0.06);
+}
 // Noiz Wizard: strokes his beard -> raises the bat as green candles orbit him -> big overhead swing; a green candle eruption hits the target at IMP
 function finisherPose(t, L, { S }) {
   const stroke = L([[0, 0], [0.22, 1], [0.6, 1], [0.72, 0]]);
@@ -81,6 +94,7 @@ function finisherFX(scene, character, K) {
   const light = new THREE.PointLight(0x4CE07A, 0, 18, 1.4); group.add(light);
   const wp = new THREE.Vector3();
   function update(ft, ctx) {
+    batWrist(character);
     group.visible = ft >= 0 && ft < DUR; if (!group.visible) return { shake: 0, flash: 0 };
     const F = K.frame(character, ctx), b = F.base, tg = F.tgt, sc = F.scale;
     const after = ft - IMP;

@@ -1,6 +1,7 @@
 // Frisk — original ghost-themed vinyl-toy fighter for KOL Brawl (inspired by @friskk's PFP vibe).
 // Procedural primitives + Object3D pivot rig, faces +Z. Ghost glow is teal/purple.
 import * as THREE from 'three';
+import { finishRoot } from '../common/finish.js';
 
 export const CHARACTER = {
   id: 'frisk',
@@ -189,6 +190,7 @@ export function buildFrisk() {
     outlineMat.color.copy(BLACK).lerp(GLOW_HALO, Math.min(1, glow * 1.3));
     outlineMat.opacity = Math.min(1, alpha + 0.25 * glow);
   }
+  finishRoot(root); // v3.16.0 shared vinyl finish
   const ch = { root, nodes, rest, outlines, setGhost };
   ch.clips = buildClips(nodes, rest);
   return ch;
