@@ -117,13 +117,13 @@ function finisherFX(scene, character, K) {
     // FINALIZED burst at the target
     const au = (ft - IMP) / 0.9;
     pops.forEach((m) => { const d = m.userData; m.visible = au > 0 && au < 1; if (!m.visible) return; const r = 0.4 + 4.5 * ease(au * 1.4) * d.s; m.position.set(tg.x + C(d.a) * r, tg.y + 1.2 + S(d.a) * r * 0.7 + 1.5 * au * d.v, tg.z + 0.3); m.rotation.set(au * 8, au * 6, 0); m.scale.setScalar(1.4 * (1 - au)); m.material.opacity = 1 - au; });
-    const bu = (ft - IMP + 0.04) / 0.7; beam.visible = bu > 0 && bu < 1; if (beam.visible) { beam.position.set(tg.x, tg.y, tg.z); beam.scale.set(1 + bu, Math.min(1, bu * 5), 1 + bu); beam.material.opacity = 0.4 * (1 - bu); }
-    const ru = (ft - IMP) / 0.6; ring.visible = ru > 0 && ru < 1; if (ring.visible) { ring.position.set(tg.x, tg.y + 0.06, tg.z); ring.scale.setScalar(0.4 + 6 * (1 - (1 - ru) ** 2)); ring.material.opacity = 1 - ru; }
+    const bu = (ft - IMP + 0.04) / 0.7; beam.visible = bu > 0 && bu < 1; if (beam.visible) { beam.position.set(tg.x, tg.y, tg.z); beam.scale.set(1 + bu, Math.min(1, bu * 5), 1 + bu); beam.material.opacity = 0.13 * (1 - bu); } // v3.17: toned down (no white blowout)
+    const ru = (ft - IMP) / 0.6; ring.visible = ru > 0 && ru < 1; if (ring.visible) { ring.position.set(tg.x, tg.y + 0.06, tg.z); ring.scale.setScalar(0.4 + 6 * (1 - (1 - ru) ** 2)); ring.material.opacity = 0.75 * (1 - ru); }
     const hitting = ft > 1.7 && ft < IMP;
     light.position.set(hitting || ft > IMP ? tg.x : b.x, (hitting || ft > IMP ? tg.y : b.y) + 2, 1); light.color.copy(ft > IMP ? TEAL : PUR);
-    light.intensity = ft < 1.45 ? 25 * cu : ft < IMP ? 40 : 120 * Math.max(0, 1 - (ft - IMP) / 0.5);
+    light.intensity = ft < 1.45 ? 16 * cu : ft < IMP ? 24 : 45 * Math.max(0, 1 - (ft - IMP) / 0.5);
     const after = ft - IMP;
-    return { shake: after > 0 && after < 0.45 ? 0.4 * (1 - after / 0.45) : (ft > 1.6 && ft < IMP ? 0.08 : 0), flash: after > 0 && after < 0.2 ? 0.3 * (1 - after / 0.2) : (su > 0 && su < 0.3 ? 0.25 : 0) };
+    return { shake: after > 0 && after < 0.45 ? 0.4 * (1 - after / 0.45) : (ft > 1.6 && ft < IMP ? 0.08 : 0), flash: after > 0 && after < 0.2 ? 0.15 * (1 - after / 0.2) : (su > 0 && su < 0.3 ? 0.12 : 0) };
   }
   return { group, update };
 }

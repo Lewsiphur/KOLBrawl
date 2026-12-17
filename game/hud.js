@@ -1,6 +1,9 @@
 // DOM HUD: bottom player panels, P1/P2 tags, banners, finisher callouts, flash, GAME!; all driven by game time (deterministic capture).
 import * as THREE from 'three';
 const TAGC = ['#ff3b4a', '#3b8bff', '#3bff9a', '#ffc21a'];
+// v3.17 Smash-style damage ramp: white -> yellow -> orange -> red -> deep red
+const RAMP = [[0, [255, 255, 255]], [35, [255, 230, 80]], [70, [255, 154, 31]], [110, [255, 48, 48]], [170, [178, 0, 26]]];
+const ramp = (p) => { for (let i = 1; i < RAMP.length; i++) { const [p1, c1] = RAMP[i], [p0, c0] = RAMP[i - 1]; if (p <= p1) { const u = (p - p0) / (p1 - p0); return c0.map((v, k) => Math.round(v + (c1[k] - v) * u)); } } return RAMP[RAMP.length - 1][1]; };
 export class HUD {
   constructor(root) {
     this.root = root;
@@ -15,10 +18,12 @@ export class HUD {
     const panels = this.q('.hud-panels'); panels.innerHTML = ''; const tags = this.q('.hud-tags'); tags.innerHTML = '';
     this.panels = game.fighters.map((f, i) => {
       const el = document.createElement('div'); el.className = 'pp'; el.style.setProperty('--tc', TAGC[i]);
-      el.innerHTML = '<div class="pt">' + (f.cpu ? 'CPU' : 'P' + (i + 1)) + '</div><img src="' + f.entry.portrait + '"><div class="pinfo"><div class="pn">' + f.entry.name.toUpperCase() + '</div><div class="pc">0%</div><div class="ps"></div></div><div class="pr">FINISHER READY</div>';
+      el.innerHTML = '<div class="pbg"></div><div class="pt">' + (f.cpu ? 'CPU' : 'P' + (i + 1)) + '</div><div class="pf"><img src="' + f.entry.portrait + '"></div>' +
+        '<div class="pinfo"><div class="pc"><b>0</b><i>%</i></div><div class="pn">' + f.entry.name.toUpperCase() + '</div>' +
+        '<div class="prow"><div class="ps"></div><div class="pm"><div class="pmf"></div><div class="pr">FINISHER READY</div></div></div></div>';
       panels.appendChild(el);
       const tag = document.createElement('div'); tag.className = 'tag'; tag.style.background = TAGC[i]; tag.textContent = f.cpu ? 'CPU' + (game.fighters.filter((o) => o.cpu).length > 1 ? ' ' + (i + 1) : '') : 'P' + (i + 1); tags.appendChild(tag);
-      return { el, tag, pc: el.querySelector('.pc'), ps: el.querySelector('.ps'), pr: el.querySelector('.pr'), stocks: -1 };
+      return { el, tag, pc: el.querySelector('.pc'), pcn: el.querySelector('.pc b'), ps: el.querySelector('.ps'), pr: el.querySelector('.pr'), pm: el.querySelector('.pm'), pmf: el.querySelector('.pmf'), stocks: -1, pct: -1, kick: 0, mv: 0 };
     });
   }
   banner(text, color, dur) { this.bannerS = { text, color, t0: this.t, dur }; }
@@ -31,11 +36,18 @@ export class HUD {
     this.t = game.t;
     game.fighters.forEach((f, i) => {
       const p = this.panels[i]; const pct = Math.floor(f.percent);
-      p.pc.textContent = pct + '%';
-      const c = Math.min(1, pct / 150); p.pc.style.color = 'rgb(255,' + Math.round(255 - 200 * c) + ',' + Math.round(255 - 230 * c) + ')';
-      const pop = Math.max(0, 1 - (game.t - f.lastHitT) / 0.25); p.pc.style.transform = 'scale(' + (1 + 0.35 * pop) + ') translateX(' + (pop * 6 * Math.sin(game.t * 90)) + 'px)';
+      if (p.pct !== pct) { if (p.pct >= 0 && pct > p.pct) p.kick = Math.min(1, 0.35 + (pct - p.pct) / 20); p.pct = pct; p.pcn.textContent = pct; }
+      const [r, g, bl] = ramp(pct); p.pc.style.color = 'rgb(' + r + ',' + g + ',' + bl + ')';
+      // damage pop + shake scaled by the size of the hit (decays over ~0.35s of game time)
+      const age = game.t - f.lastHitT, pop = Math.max(0, 1 - age / 0.35) * p.kick, sh = pop * pop;
+      p.pc.style.transform = 'scale(' + (1 + 0.45 * pop).toFixed(3) + ') translate(' + (sh * 0.9 * Math.sin(game.t * 97)).toFixed(2) + 'vh,' + (sh * 0.6 * Math.sin(game.t * 131 + 1)).toFixed(2) + 'vh) rotate(' + (sh * 4 * Math.sin(game.t * 73)).toFixed(2) + 'deg)';
+      // cosmetic ultimate meter: fills from damage dealt/taken, full + glowing while the finisher is held
+      const target = f.hasFinisher || f.state === 'finisher' ? 1 : Math.min(0.94, f.meter || 0);
+      p.mv += (target - p.mv) * (dt > 0 ? Math.min(1, dt * 6) : 1); p.pmf.style.width = (p.mv * 100).toFixed(1) + '%';
+      const full = f.hasFinisher; p.pm.classList.toggle('full', full); p.el.classList.toggle('ready', full);
+      if (full) p.pm.style.setProperty('--glow', (0.55 + 0.45 * Math.sin(game.t * 9)).toFixed(3));
       if (p.stocks !== f.stocks) { p.stocks = f.stocks; p.ps.innerHTML = Array.from({ length: Math.max(0, f.stocks) }, () => '<img src="' + f.entry.portrait + '">').join(''); }
-      p.pr.style.opacity = f.hasFinisher ? (0.6 + 0.4 * Math.sin(game.t * 10)) : 0;
+      p.pr.style.opacity = full ? (0.75 + 0.25 * Math.sin(game.t * 10)).toFixed(3) : 0;
       p.el.style.opacity = f.stocks <= 0 && f.state === 'dead' ? 0.45 : 1;
       const show = f.state !== 'dead';
       this.v.set(f.x, f.y + f.entry.height + 0.6, 0).project(camera);

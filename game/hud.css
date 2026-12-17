@@ -1,13 +1,24 @@
 .hud{position:fixed;inset:0;pointer-events:none;font-family:'Arial Black',Impact,system-ui,sans-serif;overflow:hidden}
 .hud-flash{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 32%,#fff4d6 100%);opacity:0}
-.hud-panels{position:absolute;left:0;right:0;bottom:2.2vh;display:flex;justify-content:center;gap:6vw}
-.pp{position:relative;display:flex;align-items:center;gap:1vh;background:linear-gradient(90deg,rgba(10,10,20,.85),rgba(10,10,20,.55));border:.4vh solid var(--tc);border-radius:1.6vh;padding:.8vh 2vh .8vh .8vh;transform:skewX(-8deg);min-width:30vh}
-.pp>img{width:9vh;height:9vh;border-radius:1.2vh;border:.35vh solid #111;object-fit:cover}
-.pt{position:absolute;top:-2.4vh;left:1vh;background:var(--tc);color:#fff;font-size:1.8vh;padding:.2vh 1vh;border-radius:.6vh}
-.pn{color:#fff;font-size:1.9vh;letter-spacing:.1vh}
-.pc{font-size:6vh;line-height:1;color:#fff;-webkit-text-stroke:.35vh #111;paint-order:stroke fill;transform-origin:left center}
-.ps{display:flex;gap:.5vh;margin-top:.3vh;min-height:2.4vh}.ps img{width:2.4vh;height:2.4vh;border-radius:50%;border:.2vh solid #fff;object-fit:cover}
-.pr{position:absolute;right:1vh;top:-2.4vh;background:linear-gradient(90deg,#ff3bd2,#ffc21a,#3bffe0);color:#111;font-size:1.6vh;padding:.2vh 1vh;border-radius:.6vh;opacity:0}
+/* v3.17 Smash-style player cards: compact so they sit below the courtside ticker */
+.hud-panels{position:absolute;left:0;right:0;bottom:1.3vh;display:flex;justify-content:center;gap:5vw}
+.pp{position:relative;display:flex;align-items:center;height:9.4vh;min-width:31vh;padding:0 2.4vh 0 1vh;filter:drop-shadow(0 .5vh .6vh rgba(0,0,0,.55))}
+.pbg{position:absolute;inset:0;transform:skewX(-12deg);border-radius:1vh;background:linear-gradient(100deg,var(--tc) 0 9%,rgba(255,255,255,.9) 9% 9.8%,rgba(14,16,30,.92) 9.8% 70%,rgba(14,16,30,.7));border:.25vh solid rgba(255,255,255,.85);box-shadow:inset 0 0 0 .3vh rgba(0,0,0,.6),inset 0 .9vh 1.4vh rgba(255,255,255,.08)}
+.pp.ready .pbg{border-color:#ffe36a}
+.pf{position:relative;width:8.4vh;height:8.4vh;margin-top:-2.2vh;border-radius:1.2vh;overflow:hidden;border:.35vh solid #fff;box-shadow:0 0 0 .35vh var(--tc),0 .4vh .8vh rgba(0,0,0,.6);background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.35),rgba(0,0,0,.25)),var(--tc);flex:none}
+.pf img{width:100%;height:100%;object-fit:cover;display:block}
+.pt{position:absolute;top:-1.7vh;left:9.6vh;background:var(--tc);color:#fff;font-size:1.5vh;padding:.1vh .9vh;border-radius:.5vh;transform:skewX(-12deg);border:.2vh solid #111;z-index:2}
+.pinfo{position:relative;margin-left:1.4vh;display:flex;flex-direction:column;justify-content:center;min-width:18vh;flex:1}
+.pc{font-size:5.4vh;line-height:.95;color:#fff;-webkit-text-stroke:.38vh #0a0a12;paint-order:stroke fill;transform-origin:20% 70%;font-style:italic;letter-spacing:-.1vh;text-shadow:.35vh .35vh 0 rgba(0,0,0,.55);white-space:nowrap}
+.pc i{font-size:.55em;margin-left:.2vh}
+.pn{color:#fff;font-size:1.45vh;letter-spacing:.12vh;margin-top:.15vh;white-space:nowrap;opacity:.95}
+.ps{display:flex;gap:.45vh;min-height:1.9vh;flex:none}.ps img{width:1.9vh;height:1.9vh;border-radius:50%;border:.18vh solid #fff;object-fit:cover;box-shadow:0 0 0 .12vh var(--tc)}
+.prow{display:flex;align-items:center;gap:.9vh;margin-top:.35vh}
+.pm{position:relative;flex:1;min-width:6vh;height:.9vh;transform:skewX(-12deg);background:rgba(0,0,0,.65);border:.15vh solid rgba(255,255,255,.35);border-radius:.3vh;overflow:visible}
+.pmf{height:100%;width:0;background:linear-gradient(90deg,var(--tc),#ffe36a);border-radius:.2vh}
+.pm.full{border-color:#fff;box-shadow:0 0 calc(1.6vh * var(--glow,1)) calc(.4vh * var(--glow,1)) #ffd23a}
+.pm.full .pmf{background:linear-gradient(90deg,#ff3bd2,#ffc21a,#3bffe0,#ff3bd2)}
+.pr{position:absolute;right:0;top:-2.1vh;background:linear-gradient(90deg,#ff3bd2,#ffc21a,#3bffe0);color:#111;font-size:1.25vh;padding:.1vh .8vh;border-radius:.4vh;opacity:0;white-space:nowrap}
 .tag{position:absolute;transform:translate(-50%,-100%);color:#fff;font-size:1.8vh;padding:.2vh .8vh;border-radius:.6vh;border:.25vh solid #111}
 .hud-banner{position:absolute;top:9vh;left:50%;transform:translateX(-50%) skewX(-10deg);font-size:4.4vh;-webkit-text-stroke:.35vh #111;paint-order:stroke fill;background:rgba(10,10,20,.7);padding:.6vh 3vh;display:none;white-space:nowrap}
 .hud-callout{position:absolute;left:0;top:14vh;padding:1.2vh 5vh 1.2vh 3vh;background:linear-gradient(90deg,#111 70%,transparent);font-size:5vh;font-style:italic;display:none;white-space:nowrap}

@@ -64,7 +64,7 @@ function finisherFX(scene, character, K) {
   const haloGlow = new THREE.Mesh(new THREE.TorusGeometry(1, 0.26, 10, 72), add(0xFFD34A, 0.35)); group.add(haloGlow);
   const stars = []; const starGeo = new THREE.OctahedronGeometry(0.1, 0); for (let i = 0; i < 18; i++) { const m = new THREE.Mesh(starGeo, add(i % 3 ? 0xFFE27A : 0xffffff)); m.userData = { a: (i / 18) * TAU, s: 0.6 + ((i * 29) % 9) / 10 }; group.add(m); stars.push(m); }
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.4, 16, 40, 1, true), add(0xFFD34A, 0.6)); beam.geometry.translate(0, 8, 0); group.add(beam);
-  const core = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 16, 24, 1, true), add(0xffffff, 0.85)); core.geometry.translate(0, 8, 0); group.add(core);
+  const core = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 16, 24, 1, true), add(0xFFE9A8, 0.85)); core.geometry.translate(0, 8, 0); group.add(core);
   const rings = [0, 1, 2].map((i) => { const m = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 72), add(i === 1 ? 0xffffff : 0xFFD34A, 1)); m.rotation.x = -Math.PI / 2; group.add(m); return m; });
   const motes = []; for (let i = 0; i < 28; i++) { const m = new THREE.Mesh(starGeo, add(0xFFE9A0, 1)); m.userData = { a: (i / 28) * TAU, s: 0.5 + ((i * 37) % 10) / 10, v: 0.5 + ((i * 11) % 7) / 7 }; group.add(m); motes.push(m); }
   const light = new THREE.PointLight(0xFFC84A, 0, 20, 1.3); group.add(light);
@@ -82,16 +82,16 @@ function finisherFX(scene, character, K) {
     const r = 0.3 + 1.9 * grow + 0.4 * Math.max(0, Math.min(1, slam));
     const after = ft - IMP; halo.visible = haloGlow.visible = after < 0.35;
     if (halo.visible) { const flat = Math.min(1, Math.max(0, slam)); halo.position.set(hx, hy, hz); halo.rotation.set(Math.PI / 2 - 0.35 * (1 - flat), 0, ft * (3 + 8 * grow)); halo.scale.setScalar(r * (after > 0 ? 1 + after * 6 : 1));
-      goldM.opacity = after > 0 ? 1 - after / 0.35 : 1; haloGlow.position.copy(halo.position); haloGlow.rotation.copy(halo.rotation); haloGlow.scale.copy(halo.scale); haloGlow.material.opacity = 0.3 + 0.15 * S(ft * 20); }
+      goldM.opacity = after > 0 ? 1 - after / 0.35 : 1; haloGlow.position.copy(halo.position); haloGlow.rotation.copy(halo.rotation); haloGlow.scale.copy(halo.scale); haloGlow.material.opacity = 0.18 + 0.08 * S(ft * 20); }
     // sparkles around the spinning pup
     stars.forEach((m) => { const d = m.userData; const u = win(ft, 0.75, 1.6); m.visible = u > 0 && u < 1; if (!m.visible) return; const a = d.a + ft * 6; m.position.set(b.x + C(a) * 1.2 * d.s, b.y + (0.6 + 1.8 * u * d.s) * sc, b.z + S(a) * 1.2 * d.s); m.scale.setScalar(1.2 * (1 - u)); m.rotation.y = ft * 8; });
     // golden beam + halo-ring shockwave at the target
     const bu = (ft - IMP + 0.05) / 0.85; beam.visible = core.visible = bu > 0 && bu < 1;
-    if (beam.visible) { beam.position.set(tg.x, tg.y, tg.z); core.position.copy(beam.position); const sy = Math.min(1, bu * 6); beam.scale.set(1 + 0.6 * bu, sy, 1 + 0.6 * bu); core.scale.set(1, sy, 1); beam.material.opacity = 0.42 * (1 - bu); core.material.opacity = 0.45 * (1 - bu); }
-    rings.forEach((m, i) => { const u = (ft - IMP - i * 0.11) / 0.7; m.visible = u > 0 && u < 1; if (m.visible) { m.position.set(tg.x, tg.y + 0.06 + i * 0.02, tg.z); m.scale.setScalar(0.5 + 7.5 * (1 - (1 - u) ** 2)); m.material.opacity = 1 - u; } });
+    if (beam.visible) { beam.position.set(tg.x, tg.y, tg.z); core.position.copy(beam.position); const sy = Math.min(1, bu * 6); beam.scale.set(1 + 0.6 * bu, sy, 1 + 0.6 * bu); core.scale.set(1, sy, 1); beam.material.opacity = 0.14 * (1 - bu); core.material.opacity = 0.12 * (1 - bu); } // v3.17: toned down so the frame no longer blows out to white
+    rings.forEach((m, i) => { const u = (ft - IMP - i * 0.11) / 0.7; m.visible = u > 0 && u < 1; if (m.visible) { m.position.set(tg.x, tg.y + 0.06 + i * 0.02, tg.z); m.scale.setScalar(0.5 + 7.5 * (1 - (1 - u) ** 2)); m.material.opacity = 0.7 * (1 - u); } });
     motes.forEach((m) => { const d = m.userData; const u = (ft - IMP) / 1.0; m.visible = u > 0 && u < 1; if (!m.visible) return; const rr = 0.5 + 3.2 * ease(u * 1.3) * d.s; m.position.set(tg.x + C(d.a) * rr, tg.y + 0.4 + 4.5 * u * d.v, tg.z + S(d.a) * rr * 0.6); m.scale.setScalar(1.3 * (1 - u)); m.rotation.y = u * 10; });
-    light.position.set(halo.visible ? hx : tg.x, (halo.visible ? hy : tg.y + 2), 1.5); light.intensity = ft < IMP ? 12 + 30 * grow : 140 * Math.max(0, 1 - after / 0.6);
-    return { shake: after > 0 && after < 0.5 ? 0.45 * (1 - after / 0.5) : 0, flash: after > 0 && after < 0.22 ? 0.3 * (1 - after / 0.22) : 0 };
+    light.position.set(halo.visible ? hx : tg.x, (halo.visible ? hy : tg.y + 2), 1.5); light.intensity = ft < IMP ? 8 + 18 * grow : 48 * Math.max(0, 1 - after / 0.6);
+    return { shake: after > 0 && after < 0.5 ? 0.45 * (1 - after / 0.5) : 0, flash: after > 0 && after < 0.22 ? 0.15 * (1 - after / 0.22) : 0 };
   }
   return { group, update };
 }

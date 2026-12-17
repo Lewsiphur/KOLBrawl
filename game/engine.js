@@ -63,7 +63,8 @@ class Fighter {
     this.fx = mod.createFinisherFX(game.scene, this.ch);
     const aura = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false }));
     aura.visible = false; game.scene.add(aura); this.aura = aura;
-    this.stocks = game.opts.stocks; this.percent = 0; this.lastHitT = -9;
+    this.stocks = game.opts.stocks; this.percent = 0; this.lastHitT = -9; this.meter = 0; // meter: cosmetic HUD ultimate gauge (no gameplay effect)
+    this.blend = { clip: null, lt: 0, from: null, fromLt: 0, fade: 0, dur: 0.12, w: 1, prevT: null, dt: 0 }; this.lean = 0; this.dustT = 0; this.auraT = 0;
     this.reset(game.stage.spawns[idx % game.stage.spawns.length]);
   }
   reset([x, y]) {
@@ -100,6 +101,7 @@ class Fighter {
       if (this.finT >= fin.duration) { this.state = this.grounded ? 'idle' : 'air'; if (g.cinematic === this) g.cinematic = null; this.invuln = 0.5; }
       return;
     }
+    if (this.hasFinisher && (this.auraT += DT) > 0.07) { this.auraT = 0; g.vfx.aura(this.x, this.y, this.entry.height, PCOL[this.idx]); } // finisher charge motes
     let control = true;
     if (this.hitstun > 0) {
       this.hitstun -= DT; control = false; this.state = 'hitstun';
@@ -109,7 +111,7 @@ class Fighter {
     if (this.attack) {
       control = false; const a = this.attack, m = a.move; a.frame++;
       const activeStart = m.startup, activeEnd = m.startup + m.active;
-      if (m.type === 'dash' && a.frame >= activeStart && a.frame < activeEnd) { this.vx = this.facing * m.dashSpeed; this.vy = m.dashVy || 0; if (m.dashVy) this.grounded = false; }
+      if (m.type === 'dash' && a.frame >= activeStart && a.frame < activeEnd) { this.vx = this.facing * m.dashSpeed; this.vy = m.dashVy || 0; if (m.dashVy) this.grounded = false; if ((a.frame - activeStart) % 2 === 0) g.vfx.dashTrail(this.x - this.facing * 0.3, this.y + this.entry.height * 0.5, PCOL[this.idx], this.facing); }
       if (m.type === 'dash' && a.frame === activeEnd) this.vx *= 0.2;
       if (a.frame >= activeStart && a.frame < activeEnd) {
         if (m.type === 'projectile') { if (!a.spawned) { a.spawned = true; g.spawnProjectile(this, m); } }
@@ -127,7 +129,7 @@ class Fighter {
         this.vx += clamp(target - this.vx, -acc, acc);
         if (this.grounded && inp.x) this.facing = Math.sign(inp.x);
         if (inp.jump) {
-          if (this.grounded) { this.vy = st.jump; this.grounded = false; this.jumpsLeft = 1; g.vfx.puff(this.x, this.y + 0.2, 0.6); }
+          if (this.grounded) { this.vy = st.jump; this.grounded = false; this.jumpsLeft = 1; g.vfx.dust(this.x, this.y + 0.05, 0.75); }
           else if (this.jumpsLeft > 0) { this.vy = st.doubleJump; this.jumpsLeft--; if (inp.x) this.facing = Math.sign(inp.x); g.vfx.jumpRing(this.x, this.y + 0.3); }
         }
         if (inp.down && this.grounded && this.onSoft) { this.dropT = 0.25; this.grounded = false; this.y -= 0.05; }
@@ -145,15 +147,16 @@ class Fighter {
       for (const p of g.platforms) {
         if (p.enabled === false || (p.soft && this.dropT > 0)) continue;
         if (prevY >= p.y - 0.001 && this.y <= p.y && this.x >= p.x1 && this.x <= p.x2) {
-          const wasAir = !this.grounded; this.y = p.y; this.vy = 0; this.grounded = true; this.jumpsLeft = 1; this.onSoft = !!p.soft;
+          const wasAir = !this.grounded, impactV = -this.vy; this.y = p.y; this.vy = 0; this.grounded = true; this.jumpsLeft = 1; this.onSoft = !!p.soft;
           if (wasAir && this.hitstun <= 0 && !this.attack) this.state = 'idle';
-          if (wasAir) g.vfx.puff(this.x, this.y + 0.1, 0.5);
+          if (wasAir) g.vfx.dust(this.x, this.y + 0.05, clamp(0.35 + impactV / 24, 0.4, 1.4)); // landing dust scales with fall speed
           break;
         }
       }
     }
     if (this.grounded) { const p = this.platformUnder(this.x, this.y); if (!p || p.enabled === false) { this.grounded = false; } }
     if (this.state !== 'hitstun' && this.state !== 'attack') this.state = this.grounded ? (Math.abs(this.vx) > 0.8 ? 'run' : 'idle') : 'air';
+    if (this.state === 'run' && Math.abs(this.vx) > 4 && (this.dustT += DT) > 0.24) { this.dustT = 0; g.vfx.dust(this.x - this.facing * 0.3, this.y + 0.05, 0.32, this.facing); }
     const b = g.stage.blast;
     if (this.x < b.left || this.x > b.right || this.y > b.top || this.y < b.bottom) g.ringOut(this);
   }
@@ -171,6 +174,23 @@ class Fighter {
     a.time = (name === 'idle' || name === 'run') ? ((lt % d) + d) % d : clamp(lt, 0, d - 1e-4);
     this.mixer.update(0);
   }
+  // v3.17: cross-fade between base clips (idle/run/jump/hit/tumble/finisher) instead of hard-cutting; returns the incoming clip weight
+  blendClip(name, lt) {
+    const b = this.blend, t = this.game.t, dt = b.prevT == null ? 1 : clamp(t - b.prevT, 0, 1); b.prevT = t; b.dt = dt;
+    const sharp = (c) => c === 'hit' || c === 'tumble' || c === 'finisher';
+    if (b.clip !== name) {
+      if (b.clip && dt < 0.25 && this.actions[b.clip]) { b.from = b.clip; b.fromLt = b.lt; b.dur = sharp(name) || sharp(b.from) ? 0.07 : 0.14; b.fade = Math.min(dt, b.dur * 0.35); }
+      else b.from = null;
+      b.clip = name;
+    } else if (b.from) { b.fade += dt; b.fromLt += dt; if (b.fade >= b.dur) b.from = null; }
+    b.lt = lt;
+    for (const a of Object.values(this.actions)) a.enabled = false;
+    const setA = (nm, l, w) => { const a = this.actions[nm], d = a.getClip().duration; a.enabled = true; a.setEffectiveWeight(w); a.time = (nm === 'idle' || nm === 'run') ? ((l % d) + d) % d : clamp(l, 0, d - 1e-4); };
+    let w = 1;
+    if (b.from && b.from !== name) { const u = clamp(b.fade / b.dur, 0, 1); w = u * u * (3 - 2 * u); setA(b.from, b.fromLt, 1 - w); setA(name, lt, w); }
+    else setA(name, lt, 1);
+    this.mixer.update(0); b.w = w; return w;
+  }
   present(cam) {
     const ch = this.ch, root = ch.root, n = ch.nodes, rest = ch.rest.root;
     this.container.visible = this.state !== 'dead' && !(this.invuln > 0 && this.state !== 'finisher' && Math.floor(this.invuln * 16) % 2 === 1);
@@ -187,14 +207,21 @@ class Fighter {
       else { clip = 'jump'; lt = 0.3; } }
     else if (this.state === 'finisher') { clip = 'finisher'; lt = this.finT; }
     else if (this.state === 'attack') { clip = this.grounded ? 'idle' : 'jump'; lt = this.grounded ? this.animT : 0.55; }
-    this.poseClip(clip, lt);
-    const ownRoot = clip === 'finisher' || clip === 'hit' || clip === 'tumble';
+    const bw = this.blendClip(clip, lt), bl = this.blend;
+    const isOwn = (c) => c === 'finisher' || c === 'hit' || c === 'tumble';
+    const ownRoot = isOwn(clip), fromOwn = !!bl.from && isOwn(bl.from);
     if (!ownRoot) {
+      const q0 = fromOwn ? root.quaternion.clone() : null, p0 = fromOwn ? root.position.clone() : null;
       const y = clip === 'jump' ? rest.pos.y : root.position.y;
       root.position.set(rest.pos.x, y, rest.pos.z); root.quaternion.identity(); root.scale.copy(rest.scl);
       if (clip !== 'jump') root.rotation.copy(ch.rest.root.rot);
+      if (fromOwn) { root.quaternion.slerp(q0, 1 - bw); root.position.lerp(p0, 1 - bw); } // ease out of the clip-driven root instead of snapping
     }
-    if (this.state === 'hitstun' && !ownRoot) { root.rotation.x = -0.55; root.rotation.z = 0.25 * Math.sin(this.animT * 20); }
+    // hitstun lean eases in/out instead of snapping to -0.55
+    this.lean += ((this.state === 'hitstun' && !ownRoot ? 1 : 0) - this.lean) * Math.min(1, bl.dt * 16);
+    if (this.lean > 0.002 && !ownRoot) { root.rotation.x += (-0.55 - root.rotation.x) * this.lean; root.rotation.z += 0.25 * Math.sin(this.animT * 20) * this.lean; }
+    // hit-stop jitter: the victim shudders while the sim is frozen on a hit (visual only)
+    if (this.game.hitstop > 0 && this.game.t - this.lastHitT < 0.3) this.container.position.x += (this.game.frameCount % 2 ? 1 : -1) * Math.min(0.09, this.game.hitstop * 0.6);
     if (this.attack) {
       // layered move pose: windup (anticipation) -> pose (strike, held through active) -> follow (follow-through) -> back to base
       const a = this.attack, m = a.move, f = a.frame, sm = (u) => u * u * (3 - 2 * u); const layers = [];
@@ -260,13 +287,13 @@ export class Game {
     this.dispose();
     this.opts = Object.assign({ stage: 'ftx-arena', fighters: ['rex', 'frisk'], cpu: [false, true], stocks: 3, seed: 1, percents: [0, 0], director: null, orbs: true, autoHazards: true, idle: false }, opts);
     const o = this.opts;
-    this.rng = mulberry32(o.seed); this.t = 0; this.frameCount = 0; this.hitstop = 0; this.shakeA = 0; this.hype = 0; this.over = false; this.overT = 0;
+    this.rng = mulberry32(o.seed); this.t = 0; this.frameCount = 0; this.hitstop = 0; this.trauma = 0; this.kick = { x: 0, y: 0, vx: 0, vy: 0 }; this.crowd = { energy: 0, waveX: 0, waveT: -9, flash: 0 }; this.hype = 0; this.over = false; this.overT = 0;
     this.cinematic = null; this.camHold = null; this.finFollow = null; this.projectiles = []; this.orb = null; this.orbNext = 5; this.danger = []; this.events = (o.director || []).slice().sort((a, b) => a.t - b.t);
     const scene = new THREE.Scene(); this.scene = scene;
     const pm = new THREE.PMREMGenerator(this.renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.5;
-    const lights = { hemi: new THREE.HemisphereLight(0xffffff, 0x7fa8d0, 1.2), key: new THREE.DirectionalLight(0xfff4e6, 2.4), fill: new THREE.DirectionalLight(0xdbeeff, 0.8), rim: new THREE.DirectionalLight(0xffffff, 1.3) };
+    const lights = { hemi: new THREE.HemisphereLight(0xffffff, 0x7fa8d0, 1.2), key: new THREE.DirectionalLight(0xfff4e6, 2.4), fill: new THREE.DirectionalLight(0xdbeeff, 0.8), rim: new THREE.DirectionalLight(0xffffff, 1.3), kickW: new THREE.DirectionalLight(0xffc89a, 0.55), kickC: new THREE.DirectionalLight(0x8fb8ff, 0.85) }; // v3.17 warm/cool kickers for rim separation (matches the v3.16 hero lighting)
     lights.key.castShadow = true; lights.key.shadow.mapSize.set(2048, 2048); Object.assign(lights.key.shadow.camera, { left: -24, right: 24, top: 18, bottom: -10, near: 1, far: 80 }); lights.key.shadow.bias = -0.0004; lights.key.shadow.normalBias = 0.025; lights.key.shadow.radius = 4; // v3.6: softer shadow edges, no acne
-    lights.fill.position.set(-10, 6, 8); lights.rim.position.set(-4, 10, -14); scene.add(lights.hemi, lights.key, lights.key.target, lights.fill, lights.rim); this.lights = lights;
+    lights.fill.position.set(-10, 6, 8); lights.rim.position.set(-4, 10, -14); lights.kickW.position.set(16, 4, -4); lights.kickC.position.set(-16, 7, -9); scene.add(lights.hemi, lights.key, lights.key.target, lights.fill, lights.rim, lights.kickW, lights.kickC); this.lights = lights;
     this.stage = getStage(o.stage); this.platforms = this.stage.platforms.map((p) => ({ ...p }));
     this.vfx = new VFX(scene);
     this.stageRt = this.stage.build({ scene, rng: this.rng, hud: this.hud, lights, platforms: this.platforms, game: this, autoHazards: o.autoHazards });
@@ -278,7 +305,11 @@ export class Game {
     return this;
   }
   dispose() { if (this.scene) { this.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); this.scene = null; } }
-  shake(a) { this.shakeA = Math.min(1.4, this.shakeA + a); }
+  // v3.17 camera juice: trauma-based noise shake (amplitude ~ trauma^1.6) + a damped spring kick in the hit direction
+  shake(a) { this.trauma = Math.min(1.25, this.trauma + a * 0.75); }
+  rumble(level) { this.trauma = Math.max(this.trauma, level); } // sustained shake floor (rolling hazards) without stacking
+  kickCam(vx, vy) { this.kick.vx += vx; this.kick.vy += vy; }
+  crowdReact(x, amt) { const c = this.crowd; c.energy = Math.max(c.energy, amt); c.flash = Math.max(c.flash, amt); if (amt >= 0.3) { c.waveX = x; c.waveT = this.t; } this.hype = Math.max(this.hype, amt); }
   spawnOrb(area) { if (this.orb) this.orb.dispose(); this.orb = new Orb(this, area || this.stage.orbArea); }
   hitFighter(att, vic, mv, dirX) {
     vic.percent = Math.min(999, vic.percent + mv.damage); const p = vic.percent;
@@ -288,8 +319,12 @@ export class Game {
     vic.hitstun = 0.12 + v * 0.013; vic.launchV = v; vic.state = 'hitstun'; vic.facing = -dirX || vic.facing; vic.lastHitT = this.t;
     this.hitstop = Math.max(this.hitstop, Math.min(0.22, 0.04 + mv.damage * 0.006));
     const col = att ? PCOL[att.idx] : 0xffe14a;
-    this.vfx.hitSpark(vic.x - dirX * 0.3, vic.y + vic.entry.hurt.y, col, 0.6 + mv.damage * 0.06);
-    this.shake(Math.min(1, v / 45)); this.hype = Math.max(this.hype, Math.min(1, v / 30));
+    // hit weight tier: 0 jab / 1 special / 2 smash (and hazards) / 3 ultimate
+    const tier = att && mv === att.entry.finisher ? 3 : mv.damage >= 11 ? 2 : mv.damage >= 6.5 ? 1 : 0, vk = 0.6 + 0.4 * Math.min(1, v / 30);
+    this.vfx.hitSpark(vic.x - dirX * 0.3, vic.y + vic.entry.hurt.y, col, Math.min(2.2, 0.6 + mv.damage * 0.05), dirX, tier);
+    this.shake([0.12, 0.3, 0.6, 1.0][tier] * vk); this.kickCam(dirX * [2, 5, 9, 15][tier] * vk, -[1.2, 3, 6, 10][tier] * vk);
+    this.crowdReact(vic.x, [0.12, 0.35, 0.7, 1][tier]); this.hype = Math.max(this.hype, Math.min(1, v / 30));
+    if (att) att.meter = Math.min(1, att.meter + mv.damage * 0.012); vic.meter = Math.min(1, vic.meter + mv.damage * 0.006);
   }
   checkHits(att, m, a) {
     const hx = att.x + att.facing * m.hitbox.x, hy = att.y + m.hitbox.y;
@@ -315,7 +350,7 @@ export class Game {
     if (this.cinematic === att) this.cinematic = null;
     this.camHold = { f: att, until: this.t + 0.3 }; // v3.5.2: brief hold on the hit for every finisher
     this.finFollow = { att, vic: att.finVictim && att.finVictim !== att ? att.finVictim : null, t0: this.t, until: this.t + 3.0 }; // then follow the launched victim so the KO stays on screen
-    this.hud.title(fin.title, fin.titleColor); this.hud.flash(0.8, fin.titleColor); this.shake(1.3);
+    this.hud.title(fin.title, fin.titleColor); this.hud.flash(0.8, fin.titleColor); this.shake(1.3); this.crowdReact(c.x, 1); att.meter = 0;
     for (const v of this.fighters) {
       if (v === att || v.state === 'dead' || v.state === 'respawn') continue;
       // directional finishers (fin.dir) always launch away from the attacker
@@ -326,9 +361,10 @@ export class Game {
   ringOut(f) {
     const b = this.stage.blast, cam = this.cam;
     const halfH = cam.d * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)), halfW = halfH * this.camera.aspect;
-    const ex = clamp(f.x, cam.x - halfW * 0.92, cam.x + halfW * 0.92), ey = clamp(f.y + 1, cam.y - halfH * 0.85, cam.y + halfH * 0.9);
+    const cy = cam.y - (this.stage.camera.bias || 0), ex = clamp(f.x, cam.x - halfW * 0.7, cam.x + halfW * 0.7), ey = clamp(f.y + 1, cy - halfH * 0.55, cy + halfH * 0.55); // v3.17: pulled further in so the KO starburst reads on screen
     const dx = f.x < b.left ? 1 : f.x > b.right ? -1 : 0, dy = f.y < b.bottom ? 1 : f.y > b.top ? -1 : 0;
-    this.vfx.explosion(ex, ey, dx || (f.vx > 0 ? -1 : 1) * 0.3, dy, PCOL[f.idx]); this.shake(1.2); this.hud.flash(0.35); this.hype = 1;
+    const kdx = dx || (f.vx > 0 ? -1 : 1) * 0.3;
+    this.vfx.explosion(ex, ey, kdx, dy, PCOL[f.idx], { x: cam.x, y: cam.y }); this.shake(1.2); this.kickCam(kdx * 14, dy * 10 - 4); this.hud.flash(0.35); this.crowdReact(clamp(f.x, -14, 14), 1); this.hype = 1; f.meter = 0;
     f.stocks--; f.state = 'dead'; f.respawnT = 1.6; f.hasFinisher = false; f.attack = null; f.hitstun = 0; f.vx = f.vy = 0; f.x = clamp(f.x, b.left, b.right); f.y = clamp(f.y, b.bottom, b.top);
     if (this.cinematic === f) this.cinematic = null;
 
@@ -356,19 +392,22 @@ export class Game {
           const p = this.projectiles[i]; p.x += p.vx * DT; p.life -= DT; let dead = p.life <= 0;
           for (const v of this.fighters) if (v !== p.owner && v.hittable() && Math.hypot(v.x - p.x, v.y + v.entry.hurt.y - p.y) < p.m.r + v.entry.hurt.r) { this.hitFighter(p.owner, v, p.m, Math.sign(p.vx)); dead = true; break; }
           if (!dead && this.orb && Math.hypot(this.orb.x - p.x, this.orb.y - p.y) < p.m.r + 0.9) { this.orb.hit(p.owner); dead = true; }
+          if (!dead && this.frameCount % 2 === 0) this.vfx.projTrail(p.x - Math.sign(p.vx) * 0.35, p.y, PCOL[p.owner.idx]);
           if (dead) { this.scene.remove(p.mesh); this.vfx.puff(p.x, p.y, 0.6); this.projectiles.splice(i, 1); }
         }
         if (this.orb && !this.orb.step()) { this.orb.dispose(); this.orb = null; this.orbNext = this.t + 14; }
         if (this.opts.orbs && !this.orb && this.t >= this.orbNext && !this.fighters.some((f) => f.hasFinisher || f.state === 'finisher')) { this.spawnOrb(); this.orbNext = this.t + 16; }
       }
     }
-    if (!this.cinematic) this.stageRt.update(DT, this);
+    if (!this.cinematic) this.stageRt.update(DT, this); else if (this.stageRt.ambient) this.stageRt.ambient(DT, this); // crowd keeps reacting through finishers
     if (!this.over) { // v3.5.2: resolve the match after every ring-out this frame; nobody left = draw
       const alive = this.fighters.filter((o) => o.stocks > 0);
       if (alive.length <= 1 && this.fighters.length > 1) { this.over = true; this.overT = this.t; this.hud.gameOver(alive.length === 1 ? alive[0].entry.name : null); }
     }
     this.vfx.update(DT); this.updateCamera(false);
-    this.shakeA *= 0.88; this.hype *= 0.985;
+    this.trauma = Math.max(0, this.trauma - DT * 1.5); this.hype *= 0.985;
+    const K = this.kick; K.vx += (-560 * K.x - 28 * K.vx) * DT; K.vy += (-560 * K.y - 28 * K.vy) * DT; K.x += K.vx * DT; K.y += K.vy * DT; // damped spring (~3.8 Hz, zeta ~0.6)
+    const C = this.crowd; C.energy *= 0.982; C.flash *= 0.9;
     this.t += DT; this.frameCount++;
   }
   updateCamera(snap) {
@@ -420,14 +459,17 @@ export class Game {
   render(w, h) {
     const r = this.renderer; r.setSize(w, h, false); r.domElement.style.width = w + 'px'; r.domElement.style.height = h + 'px';
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
-    let shake = this.shakeA * 0.35, flash = 0;
+    let shake = Math.pow(this.trauma, 1.6) * 0.5, flash = 0;
     for (const f of this.fighters) { const fr = f.present(); if (fr) { shake += fr.shake || 0; flash = Math.max(flash, fr.flash || 0); } }
     if (this.orb) this.orb.present();
     for (const p of this.projectiles) { p.mesh.position.set(p.x, p.y, 0); if (p.mesh.userData.flat) { p.mesh.rotation.y += 0.35; p.mesh.rotation.x = 0.4; } else { p.mesh.rotation.z -= 0.3 * Math.sign(p.vx); p.mesh.rotation.x = 0.5; } }
     if (flash) this.hud.flash(flash);
     const cam = this.cam, f = this.frameCount;
-    this.camera.position.set(cam.x + shake * Math.sin(f * 1.7), cam.y + 1.6 + shake * Math.sin(f * 2.3 + 1), cam.d);
-    this.camera.lookAt(cam.x + shake * 0.5 * Math.sin(f * 1.3), cam.y, 0);
+    const n1 = Math.sin(f * 1.71) + 0.5 * Math.sin(f * 3.13 + 2), n2 = Math.sin(f * 2.27 + 1) + 0.5 * Math.sin(f * 4.07), n3 = Math.sin(f * 1.37 + 4);
+    const K = this.kick, bias = this.stage.camera.bias || 0;
+    this.camera.position.set(cam.x + shake * 0.6 * n1 + K.x, cam.y + 1.6 - bias + shake * 0.6 * n2 + K.y, cam.d);
+    this.camera.lookAt(cam.x + shake * 0.3 * n3 + K.x * 0.6, cam.y - bias + K.y * 0.6, 0);
+    if (shake) this.camera.rotateZ(shake * 0.012 * n3);
     const key = this.lights.key; key.position.set(cam.x + 10, 22, 16); key.target.position.set(cam.x, 0, 0);
     this.hud.update(this, this.camera, w, h, DT * 2);
     r.render(this.scene, this.camera);
