@@ -152,3 +152,8 @@ Tools: `node tools/test-fighters.mjs [align|func|match|all] [ids]` (headless che
 - New fighter **Razmer** (@rasmr_eth; picture from /workspace/kol-brawl/Razmer-pfp.jpg, copied to assets/razmer-pfp.jpg): characters/razmer/razmer.js, characters/razmer/razmer.glb, hero at previews/razmer-hero.png. Built with the shared toy builder: short dark tousled hair, thick dark brows, light stubble, charcoal henley with a buttoned placket, silver chain bracelet, and a glass of red wine in his right hand.
 - Moves: Swirl Jab (left hand), Sommelier Kick, special Cork Pop (fires a flying cork; new 'cork' projectile mesh in game/engine.js). Ultimate: Vintage Reserve -> "CHEERS!" (swirls the glass, raises a toast, then tips it as a giant wave of red wine crashes onto the target).
 - Registered in characters/registry.js, so he is selectable in play.html and via index.html?char=razmer.
+
+## v3.9.0: Ansem
+- New fighter **Ansem** (@blknoiz06; picture from /workspace/kol-brawl/Ansem-pfp.jpg, copied to assets/ansem-pfp.jpg): characters/ansem/ansem.js, characters/ansem/ansem.glb, hero at previews/ansem-hero.png. Built with the shared toy builder: a cream-white cat with cat ears poking above a tan wide-brim explorer hat, round orange-tinted glasses, a long flowing white beard with whiskers, a brown trench coat with a small green pin, and a wooden baseball bat resting on his shoulder. No logos.
+- Moves: Bat Jab, Home Run Swing, special Bat Crack (a dashing bat swing). Ultimate: Noiz Wizard -> "WAGMI!" (strokes his beard, raises the bat as green candles orbit him, then swings as green candles erupt under the target).
+- Registered in characters/registry.js, so he is selectable in play.html and via index.html?char=ansem.

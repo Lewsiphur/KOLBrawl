@@ -171,6 +171,28 @@ export const ROSTER = [
       damage: 30, base: 26, growth: 0.12, angle: 45, range: 10, radius: 3.2, targeted: true, impactLocal: [0, 0, 0], fxSpace: 'world',
       cam: [[0, 7, 0.6, 0], [0.8, 9, 1.8, 0], [1.4, 10.5, 1.2, 0.55], [1.75, 9.5, 0.4, 0.85]] },
   },
+  {
+    id: 'ansem', name: 'Ansem', short: 'ANSEM', handle: '@blknoiz06', portrait: 'assets/ansem-pfp.jpg', color: '#3BD46A',
+    module: './ansem/ansem.js', viewer: { hero: { target: 1.65, r: 7.2, h: 2.4 } },
+    scale: 0.9, height: 2.6, hurt: { y: 1.25, r: 1.0 },
+    stats: { weight: 100, walk: 7.6, air: 6.4, accel: 50, jump: 15.2, doubleJump: 13.2, gravity: 37, maxFall: 17.5 },
+    moves: {
+      jab: { type: 'melee', name: 'Bat Jab', startup: 5, active: 4, recovery: 10, damage: 4, angle: 40, base: 6, growth: 0.05, lunge: 0.25,
+        hitbox: { x: 1.1, y: 1.15, r: 0.85 }, limb: 'handR',
+        windup: { armR: [0.45, 0, -0.35], spine: [0.1, -0.4, 0] }, pose: { armR: [-1.6, 0, 0.25], spine: [0.15, 0.5, 0], root: [0, 0.25, 0], head: [0, -0.3, 0] }, follow: { armR: [-1.25, 0, 0.35], spine: [0.1, 0.35, 0], root: [0, 0.15, 0] } },
+      smash: { type: 'melee', name: 'Home Run Swing', startup: 13, active: 5, recovery: 22, damage: 13, angle: 40, base: 9, growth: 0.13, lunge: 0.35,
+        hitbox: { x: 1.3, y: 1.1, r: 1.0 }, limb: 'handR',
+        windup: { armR: [0.3, 0, -1.2], armL: [0.3, 0, 0.8], spine: [0, -0.6, 0], root: [0, -0.4, 0] },
+        pose: { armR: [-1.6, 0, 1.2], armL: [-1.2, 0, -0.6], spine: [0.1, 0.8, 0], root: [0, 0.5, 0] }, follow: { armR: [-1.2, 0, 1.4], spine: [0.05, 0.9, 0], root: [0, 0.6, 0] } },
+      special: { type: 'dash', name: 'Bat Crack', startup: 7, active: 12, recovery: 16, damage: 8, angle: 45, base: 8, growth: 0.085,
+        dashSpeed: 19, hitbox: { x: 0.9, y: 1.0, r: 1.0 }, limb: 'handR',
+        windup: { spine: [-0.2, 0, 0], armR: [0.4, 0, -0.6] }, pose: { spine: [0.5, 0, 0], armR: [-1.6, 0, 0.4], armL: [-1.2, 0, -0.4] }, follow: { spine: [0.3, 0, 0], armR: [-1.0, 0, 0.3] } },
+    },
+    // Noiz Wizard: strokes his beard -> raises the bat as green candles orbit him -> overhead swing; green candle eruption on the target
+    finisher: { name: 'Noiz Wizard', title: 'WAGMI!', titleColor: '#3BD46A', duration: 3.2, impact: 1.8,
+      damage: 30, base: 26, growth: 0.12, angle: 50, range: 10, radius: 3.2, targeted: true, impactLocal: [0, 0, 0], fxSpace: 'world',
+      cam: [[0, 7, 0.6, 0], [0.8, 9, 1.8, 0], [1.4, 10.5, 1.2, 0.55], [1.8, 9.5, 0.4, 0.85]] },
+  },
 ];
 export const getFighter = (id) => ROSTER.find((f) => f.id === id) || ROSTER[0];
 export const loadFighterModule = (entry) => import(new URL(entry.module, import.meta.url).href);
