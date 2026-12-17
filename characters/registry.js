@@ -193,6 +193,28 @@ export const ROSTER = [
       damage: 30, base: 26, growth: 0.12, angle: 50, range: 10, radius: 3.2, targeted: true, impactLocal: [0, 0, 0], fxSpace: 'world',
       cam: [[0, 7, 0.6, 0], [0.8, 9, 1.8, 0], [1.4, 10.5, 1.2, 0.55], [1.8, 9.5, 0.4, 0.85]] },
   },
+  {
+    id: 'raj-gokal', name: 'Raj Gokal', short: 'RAJ', handle: '@rajgokal', portrait: 'assets/raj-gokal-pfp.jpg', color: '#8F5BFF',
+    module: './raj-gokal/raj-gokal.js', viewer: { hero: { target: 1.65, r: 7.2, h: 2.4 } },
+    scale: 0.9, height: 2.6, hurt: { y: 1.25, r: 1.0 },
+    stats: { weight: 105, walk: 7.4, air: 6.3, accel: 50, jump: 15.0, doubleJump: 13.0, gravity: 37, maxFall: 17.5 },
+    moves: {
+      jab: { type: 'melee', name: 'Handshake Jab', startup: 5, active: 4, recovery: 10, damage: 4, angle: 40, base: 6, growth: 0.05, lunge: 0.25,
+        hitbox: { x: 1.05, y: 1.15, r: 0.85 }, limb: 'handR',
+        windup: { armR: [0.45, 0, -0.35], spine: [0.1, -0.4, 0] }, pose: { armR: [-1.6, 0, 0.25], spine: [0.15, 0.5, 0], root: [0, 0.25, 0], head: [0, -0.3, 0] }, follow: { armR: [-1.25, 0, 0.35], spine: [0.1, 0.35, 0], root: [0, 0.15, 0] } },
+      smash: { type: 'melee', name: 'Boardroom Kick', startup: 12, active: 5, recovery: 21, damage: 12.5, angle: 42, base: 9, growth: 0.12, lunge: 0.3,
+        hitbox: { x: 0.9, y: 0.9, r: 0.95 }, limb: 'footR',
+        windup: { spine: [-0.1, -0.4, 0], legR: [0.5, 0, 0], armL: [0, 0, 0.6], root: [0, -0.35, 0] },
+        pose: { legR: [-1.65, 0, -0.15], spine: [-0.35, 0.3, 0], root: [-0.1, 0.55, 0], armL: [-0.3, 0, 1.2], armR: [0, 0, -1.0] }, follow: { legR: [-0.8, 0, -0.2], spine: [-0.1, 0.5, 0], root: [0, 0.8, 0] } },
+      special: { type: 'projectile', name: 'Validator Toss', startup: 9, active: 1, recovery: 18, damage: 7, angle: 35, base: 7, growth: 0.07,
+        speed: 15, life: 1.1, spawn: { x: 1.0, y: 1.6 }, r: 0.42, mesh: 'validator',
+        windup: { armR: [-2.4, 0, -0.2], spine: [-0.15, 0, 0], head: [-0.2, 0, 0] }, pose: { armR: [-1.3, 0, 0.3], spine: [0.3, 0, 0] }, follow: { armR: [-0.8, 0, 0.4], spine: [0.15, 0, 0] } },
+    },
+    // Mainnet Launch: laughs and spreads his arms -> ledger blocks stack behind him -> fist slam as a block tower erupts under the target
+    finisher: { name: 'Mainnet Launch', title: 'CONFIRMED!', titleColor: '#3FE0C8', duration: 3.2, impact: 1.8,
+      damage: 30, base: 26, growth: 0.12, angle: 55, range: 10, radius: 3.2, targeted: true, impactLocal: [0, 0, 0], fxSpace: 'world',
+      cam: [[0, 7, 0.6, 0], [0.8, 9, 1.8, 0], [1.4, 10.5, 1.2, 0.55], [1.8, 9.5, 0.4, 0.85]] },
+  },
 ];
 export const getFighter = (id) => ROSTER.find((f) => f.id === id) || ROSTER[0];
 export const loadFighterModule = (entry) => import(new URL(entry.module, import.meta.url).href);

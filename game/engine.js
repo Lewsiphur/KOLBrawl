@@ -35,6 +35,9 @@ function makeProjectileMesh(kind) {
   } else if (kind === 'cork') { // Razmer: a flying wine cork with a small red wine trail puff
     g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.36, 14), new THREE.MeshStandardMaterial({ color: 0xC9A06A, roughness: 0.85 })).rotateZ(Math.PI / 2));
     const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.155, 0.08, 14), new THREE.MeshStandardMaterial({ color: 0x6E1024, roughness: 0.5 })); cap.rotation.z = Math.PI / 2; cap.position.x = -0.2; g.add(cap);
+  } else if (kind === 'validator') { // Raj Gokal: a glowing violet validator cube with a teal edge
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.36, 0.36), new THREE.MeshStandardMaterial({ color: 0x8F5BFF, emissive: 0x5a2cd0, emissiveIntensity: 1.0, roughness: 0.3 }));
+    const e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), new THREE.LineBasicMaterial({ color: 0x3FE0C8 })); m.add(e); m.rotation.set(0.5, 0.6, 0); g.add(m);
   } else g.add(new THREE.Mesh(new THREE.SphereGeometry(0.4, 16, 12), new THREE.MeshBasicMaterial({ color: 0x9ffff0 })));
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   return g;
