@@ -91,3 +91,9 @@ Copy stages/ftx-arena.js, then edit its data block plus build()/hazard. Register
 ## v3.2.1: Toly cap
 - Toly's black bucket hat is replaced by a black dad hat / sports cap with a curved front brim, worn forward so his eyes show, with "BP26" text on the side of the crown. The yellow bandana and black techwear jacket are unchanged.
 - Rebuilt characters/toly/toly.glb and re-rendered previews/toly-hero.png.
+
+## v3.3: Loshmi
+- New fighter **Loshmi** (@loshmi; picture from /workspace/kol-brawl/loshmi-pfp.jpg, copied to assets/loshmi-pfp.jpg): characters/loshmi/loshmi.js, characters/loshmi/loshmi.glb, hero at previews/loshmi-hero.png.
+- Original vinyl-toy caricature: short dark buzz cut with a clean hairline, thick dark brows, short trimmed beard along the jaw and chin, mustache, toothy half-smile, steel-blue hoodie with a hood and white drawstrings over a black tee, white sneakers.
+- Placeholder special ("TODO Special") and ultimate ("TODO Ultimate" / "ULTIMATE!"). Flagged placeholder: true. Selectable in play.html and the viewer (index.html?char=loshmi).
+- characters/common/toy.js gained a 'short' hair style (buzz cut with a clean hairline, optional fade).

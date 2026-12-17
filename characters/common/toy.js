@@ -175,6 +175,11 @@ function buildHair(K, spec) {
   if (style === 'curly') blobs(150, 0.08, 0.13, -0.15, 0.53);
   if (style === 'crop') blobs(230, 0.05, 0.075, -0.1, 0.525);
   if (style === 'wavy') { blobs(60, 0.11, 0.16, -0.05, 0.5); for (const [x, z] of [[-0.2, 0.36], [0.05, 0.42], [0.25, 0.35]]) mesh(sph(0.16, 16, 12), M.hair, hair, [x, 0.38, z], [0.6, 0, x], [1.2, 0.7, 1]); }
+  if (style === 'short') { // short buzz with a clean hairline (cap sits just outside the head shell, no z-fighting)
+    hair.children.length = 0;
+    mesh(new THREE.SphereGeometry(0.538, 48, 24, 0, Math.PI * 2, 0, Math.PI * 0.4), M.hair, hair, [0, 0.0, -0.02], [-0.12, 0, 0], [0.965, 1.02, 0.93], 0.02);
+    if (spec.fade) mesh(new THREE.SphereGeometry(0.53, 48, 8, 0, Math.PI * 2, Math.PI * 0.4, Math.PI * 0.1), M.stub, hair, [0, 0.0, -0.02], [-0.12, 0, 0], [0.965, 1.02, 0.93]);
+  }
   if (style === 'buzz' && spec.fade) mesh(new THREE.SphereGeometry(0.503, 40, 10, 0, Math.PI * 2, Math.PI * 0.42, Math.PI * 0.14), K.M.stub, hair, [0, 0.02, -0.03], [-0.45, 0, 0], [1.0, 1.06, 1.0]);
   if (style === 'swept') { mesh(sph(0.3, 24, 16), M.hair, hair, [0, 0.38, 0.06], [-0.4, 0, 0], [1.45, 0.75, 1.5]); }
   if (style === 'messy') for (let i = 0; i < 9; i++) { const a = -0.9 + i * 0.22; mesh(new THREE.ConeGeometry(0.09, 0.34, 8), M.hair, hair, [S2(a) * 0.48, 0.08 + 0.05 * (i % 2), 0.28 + C2(a) * 0.12], [1.9 + 0.2 * R(), 0, -a * 0.9], [1, 1, 0.7]); }
