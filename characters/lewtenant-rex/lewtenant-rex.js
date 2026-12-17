@@ -352,3 +352,5 @@ export function createFinisherFX(scene, character) {
   update(-1);
   return { group, update };
 }
+
+export const build = buildLewtenantRex;

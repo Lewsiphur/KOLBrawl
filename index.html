@@ -1,40 +1,65 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KOL Brawl — Lewtenant Rex viewer</title>
+<title>KOL Brawl — fighter viewer</title>
 <style>
-html,body{margin:0;height:100%;overflow:hidden;background:#4DB2F2;font-family:'Arial Black',Impact,system-ui,sans-serif}
+:root{--bg:#4DB2F2;--title:#FF2230;--title-glow:rgba(255,200,0,.8);--accent:#FFC21A}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);font-family:'Arial Black',Impact,system-ui,sans-serif}
 canvas{display:block}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
-#liq{position:fixed;left:50%;top:22%;transform:translate(-50%,-50%) skewX(-12deg);font-size:min(13vw,150px);font-weight:900;color:#FF2230;
-  -webkit-text-stroke:6px #111;paint-order:stroke fill;text-shadow:8px 8px 0 #111,0 0 40px rgba(255,200,0,.8);letter-spacing:2px;opacity:0;pointer-events:none;white-space:nowrap}
-#callout{position:fixed;left:0;top:12%;padding:10px 40px 10px 30px;background:linear-gradient(90deg,#111 70%,transparent);color:#FFC21A;font-size:min(4vw,40px);
+#title{position:fixed;left:50%;top:22%;transform:translate(-50%,-50%) skewX(-12deg);font-size:min(13vw,150px);font-weight:900;color:var(--title);
+  -webkit-text-stroke:6px #111;paint-order:stroke fill;text-shadow:8px 8px 0 #111,0 0 40px var(--title-glow);letter-spacing:2px;opacity:0;pointer-events:none;white-space:nowrap}
+#callout{position:fixed;left:0;top:12%;padding:10px 40px 10px 30px;background:linear-gradient(90deg,#111 70%,transparent);color:var(--accent);font-size:min(4vw,40px);
   transform:skewX(-12deg) translateX(-110%);font-style:italic;pointer-events:none;white-space:nowrap}
 #callout small{display:block;color:#fff;font-size:.45em;letter-spacing:3px}
 #plate{position:fixed;left:3%;bottom:4%;display:flex;align-items:center;gap:12px;transform:skewX(-10deg);pointer-events:none}
-#plate img{width:72px;height:72px;border-radius:12px;border:4px solid #111;background:#4DB2F2}
-#plate .n{background:#111;color:#fff;padding:6px 16px;font-size:24px}
-#plate .p{color:#fff;font-size:44px;-webkit-text-stroke:3px #111;paint-order:stroke fill}
+#plate img{width:72px;height:72px;border-radius:12px;border:4px solid #111;background:var(--bg);object-fit:cover}
+#plate .n{background:#111;color:#fff;padding:6px 16px;font-size:26px}
+#plate .h{color:#fff;font-size:20px;-webkit-text-stroke:2px #111;paint-order:stroke fill;margin-top:4px}
 #move{position:fixed;right:3%;bottom:5%;color:#fff;font-size:22px;-webkit-text-stroke:2px #111;paint-order:stroke fill;transform:skewX(-10deg);pointer-events:none}
-#ui{position:fixed;top:12px;left:12px;display:flex;gap:6px;flex-wrap:wrap}
-#ui button{font:inherit;font-size:14px;padding:8px 12px;border:3px solid #111;border-radius:8px;background:#FFC21A;cursor:pointer}
+#ui{position:fixed;top:12px;left:12px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#ui button,#ui a{font:inherit;font-size:14px;padding:8px 12px;border:3px solid #111;border-radius:8px;background:var(--accent);cursor:pointer;color:#111;text-decoration:none}
+#ui a.on{background:#111;color:#fff}
+#ui .sep{width:10px}
 body.capture #ui{display:none}
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
 </head><body>
-<div id="flash"></div><div id="liq">LIQUIDATED!</div>
-<div id="callout">DRIVE-THRU LIQUIDATION<small>LEWTENANT REX · FINISHER</small></div>
-<div id="plate"><img src="assets/lewsiphur-pfp.jpg" alt=""><div><div class="n">LEWTENANT REX</div><div class="p">0%</div></div></div>
+<div id="flash"></div><div id="title"></div>
+<div id="callout"><span id="cname"></span><small id="csub"></small></div>
+<div id="plate"><img id="pfp" alt=""><div><div class="n" id="pname"></div><div class="h" id="phandle"></div></div></div>
 <div id="move">IDLE</div>
-<div id="ui"><button data-c="idle">Idle</button><button data-c="run">Run</button><button data-c="jump">Jump</button><button data-c="finisher">Finisher</button><button data-c="timeline">Preview loop</button><button id="glb">Download GLB</button></div>
+<div id="ui"><a data-char="rex">Rex</a><a data-char="frisk">Frisk</a><span class="sep"></span>
+<button data-c="idle">Idle</button><button data-c="run">Run</button><button data-c="jump">Jump</button><button data-c="finisher">Finisher</button><button data-c="timeline">Preview loop</button><button id="glb">Download GLB</button></div>
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { buildLewtenantRex, createFinisherFX, CHARACTER } from './characters/lewtenant-rex/lewtenant-rex.js';
 
-const capture = new URLSearchParams(location.search).has('capture');
+// ---- fighter registry ----
+const REG = {
+  rex: { module: './characters/lewtenant-rex/lewtenant-rex.js', pfp: 'assets/lewsiphur-pfp.jpg', bg: '#4DB2F2', title: 'LIQUIDATED!',
+    titleColor: '#FF2230', titleGlow: 'rgba(255,200,0,.8)', accent: '#FFC21A', edge: 0xFFC21A, under: 0x2a3d66,
+    hero: { target: 1.85, r: 7.4, h: 2.7 }, video: { target: 1.8, r: 9.4, rFin: 10.2, h: 2.7 } },
+  frisk: { module: './characters/frisk/frisk.js', pfp: 'assets/friskk-pfp.jpg', bg: '#C0303A', title: 'PHASED OUT!',
+    titleColor: '#3BFFE0', titleGlow: 'rgba(155,107,255,.95)', accent: '#3BFFE0', edge: 0x9b6bff, under: 0x3a1430,
+    hero: { target: 1.5, r: 6.6, h: 2.2 }, video: { target: 1.45, r: 8.6, rFin: 10.4, h: 2.4 } },
+};
+const params = new URLSearchParams(location.search);
+const capture = params.has('capture');
+const charId = REG[params.get('char')] ? params.get('char') : 'rex';
+const cfg = REG[charId];
+const mod = await import(cfg.module);
+const INFO = mod.CHARACTER;
 if (capture) document.body.classList.add('capture');
+const $ = (id) => document.getElementById(id);
+const css = document.documentElement.style;
+css.setProperty('--bg', cfg.bg); css.setProperty('--title', cfg.titleColor); css.setProperty('--title-glow', cfg.titleGlow); css.setProperty('--accent', cfg.accent);
+$('title').textContent = cfg.title; $('cname').textContent = INFO.finisher.toUpperCase(); $('csub').textContent = INFO.name.toUpperCase() + ' · FINISHER';
+$('pfp').src = cfg.pfp; $('pname').textContent = INFO.name.toUpperCase(); $('phandle').textContent = INFO.handle;
+document.title = 'KOL Brawl — ' + INFO.name;
+document.querySelectorAll('#ui a[data-char]').forEach((a) => { a.href = '?char=' + a.dataset.char; if (a.dataset.char === charId) a.classList.add('on'); });
+
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(capture ? 1 : Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
@@ -43,7 +68,7 @@ renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 
 document.body.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x4DB2F2);
+scene.background = new THREE.Color(cfg.bg);
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.55;
 scene.add(new THREE.HemisphereLight(0xffffff, 0x7fa8d0, 1.3));
@@ -53,88 +78,108 @@ scene.add(key);
 const fill = new THREE.DirectionalLight(0xdbeeff, 0.9); fill.position.set(-6, 3, 3); scene.add(fill);
 const rim = new THREE.DirectionalLight(0xffffff, 1.6); rim.position.set(-2, 5, -7); scene.add(rim);
 
-// Smash-style floating stage
 const stage = new THREE.Group(); scene.add(stage);
 const top = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 0.3, 64), new THREE.MeshPhysicalMaterial({ color: 0xF4F7FB, roughness: 0.5, clearcoat: 0.5 }));
 top.position.y = -0.15; top.receiveShadow = true; stage.add(top);
-const edge = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.06, 10, 96), new THREE.MeshStandardMaterial({ color: 0xFFC21A, emissive: 0x8a6000 }));
+const edge = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.06, 10, 96), new THREE.MeshStandardMaterial({ color: cfg.edge, emissive: new THREE.Color(cfg.edge).multiplyScalar(0.5) }));
 edge.rotation.x = Math.PI / 2; stage.add(edge);
-const under = new THREE.Mesh(new THREE.CylinderGeometry(3.1, 1.6, 1.4, 64), new THREE.MeshStandardMaterial({ color: 0x2a3d66, roughness: 0.8 }));
+const under = new THREE.Mesh(new THREE.CylinderGeometry(3.1, 1.6, 1.4, 64), new THREE.MeshStandardMaterial({ color: cfg.under, roughness: 0.8 }));
 under.position.y = -1.0; stage.add(under);
 
-const rex = buildLewtenantRex();
-scene.add(rex.root);
-const fx = createFinisherFX(scene, rex);
-const mixer = new THREE.AnimationMixer(rex.root);
-const actions = {};
-for (const [n, c] of Object.entries(rex.clips)) { const a = mixer.clipAction(c); a.setLoop(THREE.LoopRepeat, Infinity); a.play(); a.enabled = false; actions[n] = a; }
+const fighter = mod.build();
+scene.add(fighter.root);
+const fx = mod.createFinisherFX(scene, fighter);
 const LOOPS = { idle: true, run: true, jump: false, finisher: false };
+function makeRig(ch) {
+  const mixer = new THREE.AnimationMixer(ch.root); const actions = {};
+  for (const [n, c] of Object.entries(ch.clips)) { const a = mixer.clipAction(c); a.setLoop(THREE.LoopRepeat, Infinity); a.play(); a.enabled = false; actions[n] = a; }
+  return { mixer, actions };
+}
+const rig = makeRig(fighter);
+// ghost trails (characters that opt in): extra translucent copies posed slightly in the past
+const trails = INFO.trails ? [1, 2, 3, 4].map((k) => { const c = mod.build(); c.root.traverse((o) => { o.castShadow = false; }); scene.add(c.root); c.root.visible = false; return { c, rig: makeRig(c), k }; }) : [];
 
-const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.1, 100);
-const target = new THREE.Vector3(0, 1.75, 0);
-const ctr = capture ? null : new OrbitControls(camera, renderer.domElement);
-camera.position.set(4.2, 2.6, 5.6); if (ctr) { ctr.target.copy(target); ctr.update(); }
+const D = (n) => fighter.clips[n].duration;
+const TIMELINE = []; { let t = 0; for (const [n, d] of [['idle', 2], ['run', 2.4], ['jump', D('jump')], ['finisher', D('finisher')], ['idle', 2]]) { TIMELINE.push([n, t, t + d]); t += d; } }
+const TOTAL = TIMELINE[TIMELINE.length - 1][2], FADE = 0.2;
+window.TOTAL = TOTAL;
 
-const $ = (id) => document.getElementById(id);
-const TIMELINE = [['idle', 0, 2], ['run', 2, 4.4], ['jump', 4.4, 5.7], ['finisher', 5.7, 8.7], ['idle', 8.7, 10.7]];
-const TOTAL = 10.7, FADE = 0.2;
-function setAction(name, lt, w) {
-  const a = actions[name], d = a.getClip().duration;
+function setAction(r, name, lt, w) {
+  const a = r.actions[name], d = a.getClip().duration;
   a.enabled = true; a.setEffectiveWeight(w); a.time = LOOPS[name] ? ((lt % d) + d) % d : Math.max(0, Math.min(lt, d - 1e-4));
 }
-function poseSingle(name, lt) { for (const a of Object.values(actions)) a.enabled = false; setAction(name, lt, 1); mixer.update(0); }
+function poseSingle(r, name, lt) { for (const a of Object.values(r.actions)) a.enabled = false; setAction(r, name, lt, 1); r.mixer.update(0); }
 function poseTimeline(T) {
   T = ((T % TOTAL) + TOTAL) % TOTAL;
-  for (const a of Object.values(actions)) a.enabled = false;
+  for (const a of Object.values(rig.actions)) a.enabled = false;
   let i = TIMELINE.findIndex(([, s, e]) => T >= s && T < e); if (i < 0) i = 0;
-  const [name, s] = TIMELINE[i]; const lt = T - s;
-  if (i > 0 && lt < FADE) { const [pn, ps, pe] = TIMELINE[i - 1]; const w = lt / FADE; setAction(pn, pe - ps + lt, 1 - w); setAction(name, lt, w); }
-  else setAction(name, lt, 1);
-  mixer.update(0);
-  return { name, lt };
+  const [name, s, e] = TIMELINE[i]; const lt = T - s;
+  if (i > 0 && lt < FADE) { const [pn, ps, pe] = TIMELINE[i - 1]; const w = lt / FADE; setAction(rig, pn, pe - ps + lt, 1 - w); setAction(rig, name, lt, w); }
+  else setAction(rig, name, lt, 1);
+  rig.mixer.update(0);
+  return { name, lt, segLen: e - s };
+}
+function extras(name, lt, segLen = Infinity) {
+  const st = mod.fxState ? mod.fxState(name, lt) : null;
+  if (st && fighter.setGhost) fighter.setGhost(st.alpha, st.glow);
+  for (const tr of trails) {
+    const fade = name === 'run' ? Math.min(1, lt / 0.3, Math.max(0, segLen - lt) / 0.3) : 0;
+    tr.c.root.visible = fade > 0.01; if (!tr.c.root.visible) continue;
+    poseSingle(tr.rig, 'run', lt - tr.k * 0.055);
+    tr.c.root.position.z -= tr.k * 0.34;
+    tr.c.setGhost((0.36 - tr.k * 0.07) * fade, 1);
+  }
 }
 function overlays(ft, flash) {
+  const imp = mod.FINISHER_IMPACT, fd = D('finisher');
   $('flash').style.opacity = flash.toFixed(3);
   let lo = 0, ls = 1;
-  if (ft >= 1.1 && ft < 2.9) { const v = ft - 1.1; ls = v < 0.15 ? 2.6 - 1.6 * (v / 0.15) : 1 + 0.03 * Math.sin(v * 20); lo = ft > 2.5 ? Math.max(0, 1 - (ft - 2.5) / 0.4) : 1; }
-  $('liq').style.opacity = lo; $('liq').style.transform = 'translate(-50%,-50%) skewX(-12deg) scale(' + ls + ')';
-  let cx = -110; if (ft >= 0 && ft < 1.3) { const v = ft; cx = v < 0.2 ? -110 + 110 * (v / 0.2) : v > 1.05 ? -110 * ((v - 1.05) / 0.25) : 0; }
+  if (ft >= imp + 0.05 && ft < fd - 0.1) { const v = ft - imp - 0.05; ls = v < 0.15 ? 2.6 - 1.6 * (v / 0.15) : 1 + 0.03 * Math.sin(v * 20); const fo = fd - 0.5; lo = ft > fo ? Math.max(0, 1 - (ft - fo) / 0.4) : 1; }
+  $('title').style.opacity = lo; $('title').style.transform = 'translate(-50%,-50%) skewX(-12deg) scale(' + ls + ')';
+  let cx = -110; if (ft >= 0 && ft < imp + 0.25) cx = ft < 0.2 ? -110 + 110 * (ft / 0.2) : ft > imp ? -110 * ((ft - imp) / 0.25) : 0;
   $('callout').style.transform = 'skewX(-12deg) translateX(' + cx + '%)';
-  $('plate').querySelector('.p').textContent = ft >= 1.05 ? 'GG' : '0%';
 }
+const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.1, 100);
+const target = new THREE.Vector3(0, cfg.video.target, 0);
+const ctr = capture ? null : new OrbitControls(camera, renderer.domElement);
+camera.position.set(4.2, 2.6, 5.6); if (ctr) { ctr.target.copy(target); ctr.update(); }
 function placeCamera(angle, radius, height, shake, t) {
-  camera.position.set(Math.sin(angle) * radius, height, Math.cos(angle) * radius);
+  camera.position.set(target.x + Math.sin(angle) * radius, height, target.z + Math.cos(angle) * radius);
   camera.lookAt(target);
   if (shake) { camera.position.x += shake * Math.sin(t * 91); camera.position.y += shake * Math.sin(t * 73 + 1); }
 }
 function resize(w, h) { renderer.setSize(w, h, false); renderer.domElement.style.width = w + 'px'; renderer.domElement.style.height = h + 'px'; camera.aspect = w / h; camera.updateProjectionMatrix(); }
 
-// deterministic capture API
 window.renderTimeline = (T, w = 1280, h = 720) => {
   resize(w, h);
-  const { name, lt } = poseTimeline(T);
+  const { name, lt, segLen } = poseTimeline(T);
+  extras(name, lt, segLen);
   const ft = name === 'finisher' ? lt : -1;
-  rex.root.updateMatrixWorld(true);
+  fighter.root.updateMatrixWorld(true);
   const { shake, flash } = fx.update(ft);
   overlays(ft, flash);
   $('move').textContent = name.toUpperCase();
   const a = 0.65 + 0.55 * Math.sin((2 * Math.PI * T) / TOTAL);
-  target.set(0, 1.8 + 0.6 * rex.nodes.root.position.y, 0); placeCamera(a, ft >= 0 ? 10.2 : 9.4, 2.7, shake, T);
+  const rp = fighter.root.position;
+  target.set(0, cfg.video.target + 0.6 * Math.max(0, rp.y), 0.5 * rp.z);
+  placeCamera(a, ft >= 0 ? cfg.video.rFin : cfg.video.r, cfg.video.h, shake, T);
   renderer.render(scene, camera);
   return name;
 };
 window.renderHero = (w = 1024, h = 1024, pose = 'idle', lt = 0.5) => {
-  resize(w, h); poseSingle(pose, lt); rex.root.updateMatrixWorld(true); fx.update(-1); overlays(-1, 0);
+  resize(w, h); poseSingle(rig, pose, lt); extras(pose, lt); fighter.root.updateMatrixWorld(true); fx.update(-1); overlays(-1, 0);
   for (const id of ['plate', 'move']) $(id).style.display = 'none';
-  target.set(0, 1.85, 0); camera.fov = 33; camera.updateProjectionMatrix();
-  placeCamera(0.62, 7.4, 2.7, 0, 0); renderer.render(scene, camera);
+  target.set(0, cfg.hero.target, 0); camera.fov = 33; camera.updateProjectionMatrix();
+  placeCamera(0.62, cfg.hero.r, cfg.hero.h, 0, 0); renderer.render(scene, camera);
 };
 window.exportGLB = async () => {
-  for (const a of Object.values(actions)) a.enabled = false; mixer.stopAllAction(); rex.root.updateMatrixWorld(true);
-  // restore rest pose
-  rex.root.traverse((o) => { const r = rex.rest[o.name]; if (r && rex.nodes[o.name] === o) { o.rotation.copy(r.rot); o.position.copy(r.pos); o.scale.copy(r.scl); } });
-  const buf = await new GLTFExporter().parseAsync(rex.root, { binary: true, animations: Object.values(rex.clips) });
-  for (const a of Object.values(actions)) a.play();
+  for (const a of Object.values(rig.actions)) a.enabled = false; rig.mixer.stopAllAction();
+  fighter.root.traverse((o) => { const r = fighter.rest[o.name]; if (r && fighter.nodes[o.name] === o) { o.rotation.copy(r.rot); o.position.copy(r.pos); o.scale.copy(r.scl); } });
+  const restore = mod.prepareExport ? mod.prepareExport(fighter) : null;
+  fighter.root.updateMatrixWorld(true);
+  const buf = await new GLTFExporter().parseAsync(fighter.root, { binary: true, animations: Object.values(fighter.clips) });
+  if (restore) restore();
+  for (const a of Object.values(rig.actions)) a.play();
   return buf;
 };
 window.exportGLBBase64 = async () => {
@@ -147,14 +192,16 @@ window.__ready = true;
 if (!capture) {
   let mode = 'timeline', t0 = performance.now();
   document.querySelectorAll('#ui button[data-c]').forEach((b) => b.onclick = () => { mode = b.dataset.c; t0 = performance.now(); });
-  $('glb').onclick = async () => { const blob = new Blob([await window.exportGLB()], { type: 'model/gltf-binary' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = CHARACTER.id + '.glb'; a.click(); };
+  $('glb').onclick = async () => { const blob = new Blob([await window.exportGLB()], { type: 'model/gltf-binary' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = INFO.id + '.glb'; a.click(); };
   addEventListener('resize', () => resize(innerWidth, innerHeight)); resize(innerWidth, innerHeight);
   renderer.setAnimationLoop(() => {
     const t = (performance.now() - t0) / 1000;
-    let name = mode, ft = -1;
-    if (mode === 'timeline') { const r = poseTimeline(t); name = r.name; if (name === 'finisher') ft = r.lt; }
-    else { const d = rex.clips[mode].duration; const lt = mode === 'finisher' || mode === 'jump' ? t % (d + 0.6) : t; poseSingle(mode, lt); if (mode === 'finisher') ft = lt; }
-    rex.root.updateMatrixWorld(true);
+    let name = mode, ft = -1, lt = t, segLen = Infinity;
+    if (mode === 'timeline') { const r = poseTimeline(t); name = r.name; lt = r.lt; segLen = r.segLen; }
+    else { const d = D(mode); lt = mode === 'finisher' || mode === 'jump' ? t % (d + 0.6) : t; poseSingle(rig, mode, lt); }
+    if (name === 'finisher') ft = lt;
+    extras(name, lt, segLen);
+    fighter.root.updateMatrixWorld(true);
     const { shake, flash } = fx.update(ft); overlays(ft, flash); $('move').textContent = name.toUpperCase();
     ctr.update(); const base = camera.position.clone();
     if (shake) { camera.position.x += shake * Math.sin(t * 91); camera.position.y += shake * Math.sin(t * 73); }
