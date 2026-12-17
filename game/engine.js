@@ -29,6 +29,9 @@ function makeProjectileMesh(kind) {
   } else if (kind === 'halo') { // Vo: a thrown golden halo
     const m = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.07, 10, 32), new THREE.MeshStandardMaterial({ color: 0xF2B33A, emissive: 0xE08A10, emissiveIntensity: 1.0, roughness: 0.25, metalness: 0.4 }));
     m.rotation.y = Math.PI / 2; g.add(m); g.userData.flat = true;
+  } else if (kind === 'paper') { // Threadguy: a crumpled paper ball (Hot Take)
+    const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.3, 1), new THREE.MeshStandardMaterial({ color: 0xF1EEE6, roughness: 0.85, flatShading: true }));
+    const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const k = 0.82 + ((i * 37) % 10) / 28; p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k); } m.geometry.computeVertexNormals(); g.add(m);
   } else g.add(new THREE.Mesh(new THREE.SphereGeometry(0.4, 16, 12), new THREE.MeshBasicMaterial({ color: 0x9ffff0 })));
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   return g;
