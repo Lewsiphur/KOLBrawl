@@ -19,6 +19,7 @@ export default {
   id: 'ftx-arena', name: 'FTX Arena', subtitle: 'Exchange floor · Hazard: FTT coin roll',
   thumbColor: '#1a2550',
   spawns: [[-5, 0], [5, 0]],
+  spawns4: [[-7, 0], [7, 0], [-6.5, 4.4], [6.5, 4.4]], // v3.18: P1/P2 on the floor, P3/P4 on the glass platforms
   platforms: [
     { id: 'main', x1: -11, x2: 11, y: 0, soft: false },
     { id: 'left', x1: -9, x2: -4, y: 4.4, soft: true },

@@ -9,6 +9,7 @@ export default {
   id: 'ftx-hq-bahamas', name: 'FTX HQ Bahamas', subtitle: 'Island office · Hazard: Bankruptcy Storm',
   thumbColor: '#1aa6cf',
   spawns: [[-4, 0], [4, 0]],
+  spawns4: [[-6.5, 0], [5, 0], [-4.4, 4.4], [4.8, 4.8]], // v3.18: terrace x2, awning, cabana
   platforms: [
     { id: 'terrace', x1: -9, x2: 7, y: 0, soft: false },
     { id: 'dock', x1: 7, x2: 14, y: 0, soft: false },

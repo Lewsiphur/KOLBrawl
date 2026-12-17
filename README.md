@@ -209,3 +209,31 @@ Tools: `node tools/test-fighters.mjs [align|func|match|all] [ids]` (headless che
 - FTX Arena: the jumbotron, the FTX ARENA sign and the banners moved back to z = -36 and down. There is a new dark back wall with glowing suite strips, the side screens moved in, and the camera's minimum distance went from 17 to 20 with a slight downward bias. The sign stays fully in frame in standard and close-up shots, and the courtside ticker sits clear above the HUD. Spotlights now have an inner core, a fade toward the floor and lamp flares. The engine adds warm and cool kicker lights for rim separation.
 - HUD: compact Smash-style player cards with a portrait frame, a color tag, italic damage %, stocks and a cosmetic ultimate meter. The meter fills from damage dealt and taken and glows when the finisher is ready. Damage % follows a color ramp (white, yellow, orange, red, deep red) and pops and shakes in proportion to the hit.
 - Previews: previews/v3.17-hit-hud.png, previews/v3.17-arena-framing.png, previews/v3.17-ko-blast.png, previews/v3.17-vo-ultimate.png, previews/v3.17-toly-ultimate.png.
+
+## v3.18.0: 4-player versus mode, battle-sim clip and playable demo
+- **2P / 4P versus in play.html.** Use the 2P / 4P toggle on the select screen, or open play.html?mode=4p (or ?players=4; ?players=3 opens 4P with P4 off). There are four player slots: P1 red, P2 blue, P3 gold, P4 green. Each slot can be HUMAN, CPU or OFF, and FIGHT needs at least 2 active fighters. 4P defaults to P1 HUMAN and P2–P4 CPU, and all four slots can be human on one keyboard and/or gamepads.
+- **Select screen.** A Smash-style grid shows all 12 fighters with portraits, names and handles, and colored P1–P4 / CPU chips mark who picked whom. Each slot has a panel with big art, a HUMAN/CPU/OFF toggle and its keys. There is a stage picker (FTX Arena / FTX HQ Bahamas), a stocks setting, a FIGHT! button and a controls strip.
+  - Picking with the mouse: click a fighter and it goes to the next active slot in turn; click a slot panel first to choose which slot picks.
+  - Picking with the keyboard or a gamepad: each player's move keys move their own cursor, and their special key cycles HUMAN / CPU / OFF.
+  - Enter or gamepad START = FIGHT.
+- **Controls in 4P mode** (no key is shared between players):
+  - P1: A/D move, W jump, S drop, F attack (hold a direction for smash), G special/finisher
+  - P2: J/L move, I jump, K drop, U attack, O special
+  - P3: ←/→ move, ↑ jump, ↓ drop, , (comma) attack, . (period) special
+  - P4: Numpad 4/6 move, Numpad 8 jump, Numpad 5 drop, Numpad 1 attack, Numpad 2 special
+  - Gamepads 1–4 (navigator.getGamepads(), pad N = slot N): left stick or D-pad move, A attack, B special, X/Y or up jump, down drop, START fight/rematch
+- **Controls in 2P mode** (unchanged): P1 is the same as above; P2 is ←/→/↑/↓ with K attack and L special.
+- **During a match:** Esc returns to character select. When a match ends, a GAME! banner shows the winner's portrait and seat, followed by REMATCH and CHARACTER SELECT buttons. Enter also rematches.
+- **Engine.** Matches run with 2–4 fighters.
+  - Stages gained spawns4: on FTX Arena, P1 and P2 start on the floor and P3 and P4 on the glass platforms; on Bahamas, two start on the terrace and two on the awning/cabana.
+  - The new game.opts.slots keeps each fighter's seat color and tag even when a slot is OFF.
+  - Any fighter can hit any other live fighter with melee, projectiles and finishers, and finishers lock onto the nearest opponent.
+  - With 3 or more fighters, the CPU targets the nearest opponent that isn't respawning or invulnerable. Behaviour in 2-fighter matches is unchanged.
+  - The camera frames the bounding box of all live fighters.
+  - The HUD fits 4 compact cards across the bottom, below the courtside ticker.
+  - The match ends when one fighter is left (DRAW if the last fighters are KO'd at the same time).
+- **Captures** (tools/render-v318.mjs select|battle|demo|sim|smoke|all):
+  - previews/battle-sim-v3.18.mp4: a 4-fighter CPU free-for-all on FTX Arena (Toly, Vo, Razmer, Raj Gokal) with ultimates and KOs.
+  - previews/demo-4p-v3.18.mp4: the 4P select screen, where P1–P4 pick Rex, Ansem, Bandit and Easy Eats Bodega, then FIGHT and a 4-player battle. In the capture, the two HUMAN seats are driven by the CPU brain.
+  - previews/v3.18-select-4p.png and previews/v3.18-battle-4p.png.
+- **Run locally:** cd /workspace/KOLBrawl && python3 -m http.server 8080, then open http://localhost:8080/play.html?mode=4p (or play.html for 2P).

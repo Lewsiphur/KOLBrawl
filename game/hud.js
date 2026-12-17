@@ -1,6 +1,6 @@
 // DOM HUD: bottom player panels, P1/P2 tags, banners, finisher callouts, flash, GAME!; all driven by game time (deterministic capture).
 import * as THREE from 'three';
-const TAGC = ['#ff3b4a', '#3b8bff', '#3bff9a', '#ffc21a'];
+const TAGC = ['#ff3b4a', '#3b8bff', '#ffc21a', '#3bff9a']; // P1 red, P2 blue, P3 gold, P4 green (by slot)
 // v3.17 Smash-style damage ramp: white -> yellow -> orange -> red -> deep red
 const RAMP = [[0, [255, 255, 255]], [35, [255, 230, 80]], [70, [255, 154, 31]], [110, [255, 48, 48]], [170, [178, 0, 26]]];
 const ramp = (p) => { for (let i = 1; i < RAMP.length; i++) { const [p1, c1] = RAMP[i], [p0, c0] = RAMP[i - 1]; if (p <= p1) { const u = (p - p0) / (p1 - p0); return c0.map((v, k) => Math.round(v + (c1[k] - v) * u)); } } return RAMP[RAMP.length - 1][1]; };
@@ -8,21 +8,23 @@ export class HUD {
   constructor(root) {
     this.root = root;
     root.innerHTML = '<div class="hud-flash"></div><div class="hud-banner"></div><div class="hud-callout"><span class="c1"></span><small class="c2"></small></div>' +
-      '<div class="hud-title"></div><div class="hud-card"><div class="k1"></div><div class="k2"></div></div><div class="hud-game"><div class="g1">GAME!</div><div class="g2"></div></div>' +
+      '<div class="hud-title"></div><div class="hud-card"><div class="k1"></div><div class="k2"></div></div><div class="hud-game"><div class="g1">GAME!</div><div class="gw"><img><span class="gt"></span></div><div class="g2"></div></div>' +
       '<div class="hud-panels"></div><div class="hud-tags"></div>';
     this.q = (s) => root.querySelector(s);
     this.v = new THREE.Vector3(); this.t = 0;
   }
   setup(game) {
     this.t = 0; this.bannerS = this.titleS = this.cardS = this.gameS = null; this.flashV = 0; this.q('.hud-flash').style.background = '';
-    const panels = this.q('.hud-panels'); panels.innerHTML = ''; const tags = this.q('.hud-tags'); tags.innerHTML = '';
+    const panels = this.q('.hud-panels'); panels.innerHTML = ''; panels.className = 'hud-panels n' + game.fighters.length; const tags = this.q('.hud-tags'); tags.innerHTML = '';
+    const multiCpu = game.fighters.filter((o) => o.cpu).length > 1;
     this.panels = game.fighters.map((f, i) => {
-      const el = document.createElement('div'); el.className = 'pp'; el.style.setProperty('--tc', TAGC[i]);
-      el.innerHTML = '<div class="pbg"></div><div class="pt">' + (f.cpu ? 'CPU' : 'P' + (i + 1)) + '</div><div class="pf"><img src="' + f.entry.portrait + '"></div>' +
+      const sl = f.slot ?? i, label = f.cpu ? 'CPU' + (multiCpu ? ' ' + (sl + 1) : '') : 'P' + (sl + 1);
+      const el = document.createElement('div'); el.className = 'pp'; el.style.setProperty('--tc', TAGC[sl]);
+      el.innerHTML = '<div class="pbg"></div><div class="pt">' + label + '</div><div class="pf"><img src="' + f.entry.portrait + '"></div>' +
         '<div class="pinfo"><div class="pc"><b>0</b><i>%</i></div><div class="pn">' + f.entry.name.toUpperCase() + '</div>' +
         '<div class="prow"><div class="ps"></div><div class="pm"><div class="pmf"></div><div class="pr">FINISHER READY</div></div></div></div>';
       panels.appendChild(el);
-      const tag = document.createElement('div'); tag.className = 'tag'; tag.style.background = TAGC[i]; tag.textContent = f.cpu ? 'CPU' + (game.fighters.filter((o) => o.cpu).length > 1 ? ' ' + (i + 1) : '') : 'P' + (i + 1); tags.appendChild(tag);
+      const tag = document.createElement('div'); tag.className = 'tag'; tag.style.background = TAGC[sl]; tag.textContent = label; tags.appendChild(tag);
       return { el, tag, pc: el.querySelector('.pc'), pcn: el.querySelector('.pc b'), ps: el.querySelector('.ps'), pr: el.querySelector('.pr'), pm: el.querySelector('.pm'), pmf: el.querySelector('.pmf'), stocks: -1, pct: -1, kick: 0, mv: 0 };
     });
   }
@@ -31,7 +33,7 @@ export class HUD {
   card(k1, k2, dur = 2) { this.cardS = { k1, k2, t0: this.t, dur }; }
   flash(a, color) { this.flashV = Math.max(this.flashV, Math.min(a, 1) * 0.42); if (color) this.q('.hud-flash').style.background = this.flashBg(color); } // v3.5.2: partial vignette pulse instead of a near-white full-screen flash
   flashBg(c) { return 'radial-gradient(ellipse at center, rgba(0,0,0,0) 32%, ' + c + ' 100%)'; }
-  gameOver(winner) { this.gameS = { t0: this.t, winner }; }
+  gameOver(winner, wf) { this.gameS = { t0: this.t, winner, wf: wf || null }; }
   update(game, camera, w, h, dt) {
     this.t = game.t;
     game.fighters.forEach((f, i) => {
@@ -72,7 +74,9 @@ export class HUD {
     else cd.style.display = 'none';
     this.q('.hud-flash').style.opacity = this.flashV.toFixed(3); this.flashV = Math.max(0, this.flashV - dt * 3.5);
     const g = this.q('.hud-game'), gs = this.gameS;
-    if (gs) { const v = this.t - gs.t0; g.style.display = 'block'; const s = v < 0.2 ? 3 - 2 * (v / 0.2) : 1; const g1 = g.querySelector('.g1'); g1.textContent = gs.winner ? 'GAME!' : 'DRAW!'; g1.style.transform = 'skewX(-12deg) scale(' + s + ')'; const g2 = g.querySelector('.g2'); g2.textContent = gs.winner ? gs.winner.toUpperCase() + ' WINS!' : 'NOBODY WINS'; g2.style.opacity = Math.min(1, Math.max(0, (v - 1.0) / 0.3)); }
+    if (gs) { const v = this.t - gs.t0; g.style.display = 'block'; const s = v < 0.2 ? 3 - 2 * (v / 0.2) : 1; const g1 = g.querySelector('.g1'); g1.textContent = gs.winner ? 'GAME!' : 'DRAW!'; g1.style.transform = 'skewX(-12deg) scale(' + s + ')'; const g2 = g.querySelector('.g2'); g2.textContent = gs.winner ? gs.winner.toUpperCase() + ' WINS!' : 'NOBODY WINS'; const ga = Math.min(1, Math.max(0, (v - 1.0) / 0.3)); g2.style.opacity = ga;
+      const gw = g.querySelector('.gw'), wf = gs.wf; gw.style.display = wf ? 'flex' : 'none';
+      if (wf) { const sl = wf.slot ?? wf.idx; gw.style.setProperty('--tc', TAGC[sl]); const im = gw.querySelector('img'); if (im.getAttribute('src') !== wf.entry.portrait) im.setAttribute('src', wf.entry.portrait); gw.querySelector('.gt').textContent = wf.cpu ? 'CPU ' + (sl + 1) : 'P' + (sl + 1); gw.style.opacity = ga; gw.style.transform = 'scale(' + (0.6 + 0.4 * ga) + ')'; } }
     else g.style.display = 'none';
   }
 }

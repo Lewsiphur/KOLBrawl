@@ -9,7 +9,7 @@ import { cpuInput } from './ai.js';
 
 export const DT = 1 / 60;
 export function mulberry32(a) { return function () { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-const PCOL = [0xff3b4a, 0x3b8bff, 0x3bff9a, 0xffc21a];
+const PCOL = [0xff3b4a, 0x3b8bff, 0xffc21a, 0x3bff9a]; // v3.18 player colors by slot: P1 red, P2 blue, P3 gold, P4 green
 const clamp = THREE.MathUtils.clamp;
 const NOINPUT = { x: 0, jump: false, down: false, attack: false, special: false };
 
@@ -53,7 +53,7 @@ function makeProjectileMesh(kind) {
 
 class Fighter {
   constructor(game, entry, mod, idx, cpu) {
-    this.game = game; this.entry = entry; this.mod = mod; this.idx = idx; this.cpu = cpu;
+    this.game = game; this.entry = entry; this.mod = mod; this.idx = idx; this.cpu = cpu; this.slot = (game.opts.slots || [])[idx] ?? idx; // slot = P1..P4 seat (colour / tag); idx = position in game.fighters
     this.ch = mod.build();
     this.container = new THREE.Group(); this.container.add(this.ch.root); this.container.scale.setScalar(entry.scale || 1);
     game.scene.add(this.container);
@@ -65,7 +65,7 @@ class Fighter {
     aura.visible = false; game.scene.add(aura); this.aura = aura;
     this.stocks = game.opts.stocks; this.percent = 0; this.lastHitT = -9; this.meter = 0; // meter: cosmetic HUD ultimate gauge (no gameplay effect)
     this.blend = { clip: null, lt: 0, from: null, fromLt: 0, fade: 0, dur: 0.12, w: 1, prevT: null, dt: 0 }; this.lean = 0; this.dustT = 0; this.auraT = 0;
-    this.reset(game.stage.spawns[idx % game.stage.spawns.length]);
+    this.reset(game.spawnList[idx % game.spawnList.length]);
   }
   reset([x, y]) {
     Object.assign(this, { x, y, vx: 0, vy: 0, extVx: 0, facing: x > 0 ? -1 : 1, grounded: true, onSoft: false, jumpsLeft: 1, state: 'idle', animT: 0, attack: null,
@@ -101,17 +101,17 @@ class Fighter {
       if (this.finT >= fin.duration) { this.state = this.grounded ? 'idle' : 'air'; if (g.cinematic === this) g.cinematic = null; this.invuln = 0.5; }
       return;
     }
-    if (this.hasFinisher && (this.auraT += DT) > 0.07) { this.auraT = 0; g.vfx.aura(this.x, this.y, this.entry.height, PCOL[this.idx]); } // finisher charge motes
+    if (this.hasFinisher && (this.auraT += DT) > 0.07) { this.auraT = 0; g.vfx.aura(this.x, this.y, this.entry.height, PCOL[this.slot]); } // finisher charge motes
     let control = true;
     if (this.hitstun > 0) {
       this.hitstun -= DT; control = false; this.state = 'hitstun';
-      const sp = Math.hypot(this.vx, this.vy); if (sp > 14 && (this.trailT += DT) > 0.035) { this.trailT = 0; g.vfx.trail(this.x, this.y + 1.2, PCOL[this.idx]); }
+      const sp = Math.hypot(this.vx, this.vy); if (sp > 14 && (this.trailT += DT) > 0.035) { this.trailT = 0; g.vfx.trail(this.x, this.y + 1.2, PCOL[this.slot]); }
       if (this.hitstun <= 0) this.state = this.grounded ? 'idle' : 'air';
     }
     if (this.attack) {
       control = false; const a = this.attack, m = a.move; a.frame++;
       const activeStart = m.startup, activeEnd = m.startup + m.active;
-      if (m.type === 'dash' && a.frame >= activeStart && a.frame < activeEnd) { this.vx = this.facing * m.dashSpeed; this.vy = m.dashVy || 0; if (m.dashVy) this.grounded = false; if ((a.frame - activeStart) % 2 === 0) g.vfx.dashTrail(this.x - this.facing * 0.3, this.y + this.entry.height * 0.5, PCOL[this.idx], this.facing); }
+      if (m.type === 'dash' && a.frame >= activeStart && a.frame < activeEnd) { this.vx = this.facing * m.dashSpeed; this.vy = m.dashVy || 0; if (m.dashVy) this.grounded = false; if ((a.frame - activeStart) % 2 === 0) g.vfx.dashTrail(this.x - this.facing * 0.3, this.y + this.entry.height * 0.5, PCOL[this.slot], this.facing); }
       if (m.type === 'dash' && a.frame === activeEnd) this.vx *= 0.2;
       if (a.frame >= activeStart && a.frame < activeEnd) {
         if (m.type === 'projectile') { if (!a.spawned) { a.spawned = true; g.spawnProjectile(this, m); } }
@@ -161,11 +161,11 @@ class Fighter {
     if (this.x < b.left || this.x > b.right || this.y > b.top || this.y < b.bottom) g.ringOut(this);
   }
   respawn() {
-    const sp = this.game.stage.spawns[this.idx % this.game.stage.spawns.length];
+    const sp = this.game.spawnList[this.idx % this.game.spawnList.length];
     const keep = { stocks: this.stocks };
     this.reset([sp[0], sp[1] + 7]); Object.assign(this, keep); this.percent = 0;
     this.state = 'respawn'; this.respawnT = 1.0; this.invuln = 2.6; this.grounded = false; this.container.visible = true;
-    this.game.vfx.burst(this.x, this.y + 1.2, PCOL[this.idx]);
+    this.game.vfx.burst(this.x, this.y + 1.2, PCOL[this.slot]);
   }
   // ---- presentation ----
   poseClip(name, lt) {
@@ -296,6 +296,7 @@ export class Game {
     lights.fill.position.set(-10, 6, 8); lights.rim.position.set(-4, 10, -14); lights.kickW.position.set(16, 4, -4); lights.kickC.position.set(-16, 7, -9); scene.add(lights.hemi, lights.key, lights.key.target, lights.fill, lights.rim, lights.kickW, lights.kickC); this.lights = lights;
     this.stage = getStage(o.stage); this.platforms = this.stage.platforms.map((p) => ({ ...p }));
     this.vfx = new VFX(scene);
+    this.spawnList = o.fighters.length > 2 && this.stage.spawns4 ? this.stage.spawns4 : this.stage.spawns; // v3.18: 4 spawn points for 3-4 fighter matches
     this.stageRt = this.stage.build({ scene, rng: this.rng, hud: this.hud, lights, platforms: this.platforms, game: this, autoHazards: o.autoHazards });
     const entries = o.fighters.map(getFighter); const mods = await Promise.all(entries.map(loadFighterModule));
     this.fighters = entries.map((e, i) => new Fighter(this, e, mods[i], i, !!o.cpu[i]));
@@ -318,7 +319,7 @@ export class Game {
     vic.vx = Math.cos(a) * v * dirX; vic.vy = Math.sin(a) * v; vic.grounded = false; vic.y += 0.02; vic.attack = null;
     vic.hitstun = 0.12 + v * 0.013; vic.launchV = v; vic.state = 'hitstun'; vic.facing = -dirX || vic.facing; vic.lastHitT = this.t;
     this.hitstop = Math.max(this.hitstop, Math.min(0.22, 0.04 + mv.damage * 0.006));
-    const col = att ? PCOL[att.idx] : 0xffe14a;
+    const col = att ? PCOL[att.slot] : 0xffe14a;
     // hit weight tier: 0 jab / 1 special / 2 smash (and hazards) / 3 ultimate
     const tier = att && mv === att.entry.finisher ? 3 : mv.damage >= 11 ? 2 : mv.damage >= 6.5 ? 1 : 0, vk = 0.6 + 0.4 * Math.min(1, v / 30);
     this.vfx.hitSpark(vic.x - dirX * 0.3, vic.y + vic.entry.hurt.y, col, Math.min(2.2, 0.6 + mv.damage * 0.05), dirX, tier);
@@ -364,7 +365,7 @@ export class Game {
     const cy = cam.y - (this.stage.camera.bias || 0), ex = clamp(f.x, cam.x - halfW * 0.7, cam.x + halfW * 0.7), ey = clamp(f.y + 1, cy - halfH * 0.55, cy + halfH * 0.55); // v3.17: pulled further in so the KO starburst reads on screen
     const dx = f.x < b.left ? 1 : f.x > b.right ? -1 : 0, dy = f.y < b.bottom ? 1 : f.y > b.top ? -1 : 0;
     const kdx = dx || (f.vx > 0 ? -1 : 1) * 0.3;
-    this.vfx.explosion(ex, ey, kdx, dy, PCOL[f.idx], { x: cam.x, y: cam.y }); this.shake(1.2); this.kickCam(kdx * 14, dy * 10 - 4); this.hud.flash(0.35); this.crowdReact(clamp(f.x, -14, 14), 1); this.hype = 1; f.meter = 0;
+    this.vfx.explosion(ex, ey, kdx, dy, PCOL[f.slot], { x: cam.x, y: cam.y }); this.shake(1.2); this.kickCam(kdx * 14, dy * 10 - 4); this.hud.flash(0.35); this.crowdReact(clamp(f.x, -14, 14), 1); this.hype = 1; f.meter = 0;
     f.stocks--; f.state = 'dead'; f.respawnT = 1.6; f.hasFinisher = false; f.attack = null; f.hitstun = 0; f.vx = f.vy = 0; f.x = clamp(f.x, b.left, b.right); f.y = clamp(f.y, b.bottom, b.top);
     if (this.cinematic === f) this.cinematic = null;
 
@@ -392,7 +393,7 @@ export class Game {
           const p = this.projectiles[i]; p.x += p.vx * DT; p.life -= DT; let dead = p.life <= 0;
           for (const v of this.fighters) if (v !== p.owner && v.hittable() && Math.hypot(v.x - p.x, v.y + v.entry.hurt.y - p.y) < p.m.r + v.entry.hurt.r) { this.hitFighter(p.owner, v, p.m, Math.sign(p.vx)); dead = true; break; }
           if (!dead && this.orb && Math.hypot(this.orb.x - p.x, this.orb.y - p.y) < p.m.r + 0.9) { this.orb.hit(p.owner); dead = true; }
-          if (!dead && this.frameCount % 2 === 0) this.vfx.projTrail(p.x - Math.sign(p.vx) * 0.35, p.y, PCOL[p.owner.idx]);
+          if (!dead && this.frameCount % 2 === 0) this.vfx.projTrail(p.x - Math.sign(p.vx) * 0.35, p.y, PCOL[p.owner.slot]);
           if (dead) { this.scene.remove(p.mesh); this.vfx.puff(p.x, p.y, 0.6); this.projectiles.splice(i, 1); }
         }
         if (this.orb && !this.orb.step()) { this.orb.dispose(); this.orb = null; this.orbNext = this.t + 14; }
@@ -402,7 +403,7 @@ export class Game {
     if (!this.cinematic) this.stageRt.update(DT, this); else if (this.stageRt.ambient) this.stageRt.ambient(DT, this); // crowd keeps reacting through finishers
     if (!this.over) { // v3.5.2: resolve the match after every ring-out this frame; nobody left = draw
       const alive = this.fighters.filter((o) => o.stocks > 0);
-      if (alive.length <= 1 && this.fighters.length > 1) { this.over = true; this.overT = this.t; this.hud.gameOver(alive.length === 1 ? alive[0].entry.name : null); }
+      if (alive.length <= 1 && this.fighters.length > 1) { this.over = true; this.overT = this.t; this.hud.gameOver(alive.length === 1 ? alive[0].entry.name : null, alive.length === 1 ? alive[0] : null); }
     }
     this.vfx.update(DT); this.updateCamera(false);
     this.trauma = Math.max(0, this.trauma - DT * 1.5); this.hype *= 0.985;

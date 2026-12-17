@@ -5,38 +5,67 @@
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#0b0f1c;font-family:'Arial Black',Impact,system-ui,sans-serif;color:#fff}
 canvas{display:block}
-#select{position:fixed;inset:0;background:radial-gradient(circle at 50% 30%,#26305a,#0b0f1c);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.4vh;z-index:5}
-#select h1{margin:0;font-size:8vh;font-style:italic;color:#FFC21A;-webkit-text-stroke:.4vh #111;paint-order:stroke fill;text-shadow:.8vh .8vh 0 #b0121f}
-.row{display:flex;gap:2vw;align-items:flex-start}
-.col{background:rgba(0,0,0,.35);border-radius:2vh;padding:1.6vh 2vh;text-align:center}
-.col h2{margin:0 0 1vh;font-size:2.6vh;letter-spacing:.2vh}
-.cards{display:flex;gap:1.2vh;flex-wrap:wrap;justify-content:center;max-width:40vw}
-.card{width:15vh;cursor:pointer;border:.5vh solid transparent;border-radius:1.4vh;background:#151b33;padding:.8vh;transition:transform .1s}
-.card img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:1vh;display:block}
-.card .nm{font-size:1.6vh;margin-top:.6vh}
-.card.sel{border-color:#FFC21A;transform:translateY(-.6vh)}
-.p2 .card.sel{border-color:#3b8bff}
-.stage{width:24vh}.stage .sw{height:12vh;border-radius:1vh;display:flex;align-items:center;justify-content:center;font-size:2.4vh;font-style:italic;text-shadow:.3vh .3vh 0 #111}
-.stage small{display:block;font-size:1.2vh;color:#aab;margin-top:.4vh;font-family:system-ui}
-button{font:inherit;font-size:3vh;padding:1.2vh 5vh;border:.5vh solid #111;border-radius:1.4vh;background:#FFC21A;cursor:pointer;font-style:italic}
-.tog{font-size:1.8vh;padding:.6vh 1.6vh;margin-top:1vh}
-.help{font-family:system-ui;font-size:1.6vh;color:#cfd6ff;text-align:center;line-height:1.6}
+/* ---- v3.18 Smash-style 2P / 4P character select ---- */
+#select{position:fixed;inset:0;overflow:hidden;background:radial-gradient(ellipse at 50% 0%,#2b3768 0,#121a36 45%,#080b16 100%);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1.5vh;padding-top:2vh;box-sizing:border-box;z-index:5}
+#select::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(-55deg,rgba(255,255,255,.025) 0 2vh,transparent 2vh 4vh);pointer-events:none}
+.top{display:flex;align-items:center;gap:3vh;position:relative}
+#select h1{margin:0;font-size:6.4vh;font-style:italic;color:#FFC21A;-webkit-text-stroke:.35vh #111;paint-order:stroke fill;text-shadow:.6vh .6vh 0 #b0121f;letter-spacing:.2vh}
+.modes{display:flex;border:.35vh solid #111;border-radius:1.2vh;overflow:hidden;transform:skewX(-10deg)}
+.modes button{font:inherit;font-size:2.4vh;padding:.7vh 2.6vh;border:0;background:#1c2448;color:#9aa6d6;cursor:pointer;font-style:italic}
+.modes button.on{background:#FFC21A;color:#111}
+.grid{position:relative;display:grid;grid-template-columns:repeat(6,14.2vh);gap:1vh}
+.fc{position:relative;background:linear-gradient(160deg,#1d2650,#10152c);border:.35vh solid #2a3566;border-radius:1.1vh;padding:.6vh;cursor:pointer;transform:skewX(-4deg)}
+.fc img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:.7vh;display:block}
+.fc .nm{font-size:1.35vh;margin-top:.5vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fc .hd{font-family:system-ui;font-size:1.15vh;color:#9fb0e8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fc .chips{position:absolute;top:-1.1vh;right:-.6vh;display:flex;gap:.3vh}
+.chip{font-size:1.2vh;padding:.1vh .55vh;border-radius:.45vh;border:.18vh solid #111;color:#111}
+.fc.cur{box-shadow:0 0 0 .3vh var(--cc,#fff)}
+.slots{position:relative;display:flex;gap:1.4vh}
+.slot{position:relative;width:27vh;height:21vh;border-radius:1.4vh;overflow:hidden;background:#0d1228;border:.4vh solid var(--sc);box-shadow:0 .6vh 1.4vh rgba(0,0,0,.5)}
+.slot .art{position:absolute;inset:0;background-size:cover;background-position:center 30%;filter:saturate(1.1)}
+.slot .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 40%,rgba(5,8,18,.92) 78%)}
+.slot .ph{position:absolute;left:0;top:0;background:var(--sc);color:#111;font-size:2.6vh;padding:.2vh 1.4vh .2vh 1vh;border-bottom-right-radius:1.2vh;font-style:italic}
+.slot .sn{position:absolute;left:1.2vh;bottom:4.9vh;font-size:2.2vh;font-style:italic;-webkit-text-stroke:.18vh #111;paint-order:stroke fill;white-space:nowrap}
+.slot .sh{position:absolute;left:1.2vh;bottom:3.2vh;font-family:system-ui;font-size:1.4vh;color:#c8d2ff}
+.slot .ty{position:absolute;right:.8vh;top:.8vh;font:inherit;font-size:1.6vh;padding:.35vh 1.1vh;border:.25vh solid #111;border-radius:.8vh;cursor:pointer;background:#fff;color:#111}
+.slot .ty.cpu{background:#9aa6d6}.slot .ty.off{background:#3a4166;color:#c8cce0}
+.slot .kb{position:absolute;left:1.2vh;right:1vh;bottom:.45vh;font-family:system-ui;font-size:1.1vh;line-height:1.3vh;height:2.6vh;color:#aab5e6;overflow:hidden}
+.slot.off .art,.slot.off .sn,.slot.off .sh{opacity:.18;filter:grayscale(1)}
+.slot.off::after{content:'OFF';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:4vh;color:rgba(255,255,255,.35);font-style:italic}
+.bar{position:relative;display:flex;align-items:center;gap:2vh}
+.stg{width:21vh;height:6.4vh;border-radius:1vh;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;border:.35vh solid transparent;font-style:italic;font-size:1.9vh;text-shadow:.25vh .25vh 0 #111}
+.stg small{font-family:system-ui;font-style:normal;font-size:1.1vh;color:#e8ecff;text-shadow:none;opacity:.9}
+.stg.sel{border-color:#fff;box-shadow:0 0 0 .3vh #FFC21A}
+.stk{font-family:system-ui;font-size:1.7vh;color:#cfd6ff}
+.stk select{font-size:1.7vh}
+#start{font:inherit;font-size:3.4vh;padding:1vh 5vh;border:.45vh solid #111;border-radius:1.4vh;background:linear-gradient(180deg,#ffd84d,#ffb000);cursor:pointer;font-style:italic;transform:skewX(-10deg);box-shadow:0 .5vh 0 #7a4d00}
+#start:disabled{filter:grayscale(1);opacity:.5;cursor:default}
+.keys{position:relative;display:grid;grid-template-columns:repeat(3,auto);justify-content:center;gap:.7vh 1.2vh;max-width:96vw;font-family:system-ui;font-size:1.3vh;color:#cfd6ff}
+.keys div{background:rgba(0,0,0,.4);border-left:.5vh solid var(--sc);border-radius:.6vh;padding:.5vh 1vh;white-space:nowrap}
+.keys b{color:#fff}
+.tip{position:relative;font-family:system-ui;font-size:1.25vh;color:#8f9bd0}
 #hint{position:fixed;top:1.2vh;right:1.5vh;font-family:system-ui;font-size:1.4vh;color:rgba(255,255,255,.7);z-index:3}
+#post{position:fixed;left:50%;bottom:17vh;transform:translateX(-50%);display:none;gap:2vh;z-index:4}
+#post button{font:inherit;font-size:2.4vh;padding:.9vh 3vh;border:.4vh solid #111;border-radius:1.2vh;cursor:pointer;font-style:italic;transform:skewX(-10deg)}
+#post .rm{background:#FFC21A}#post .cs{background:#fff}
 body.capture #select,body.capture #hint{display:none}
+body.capture.showsel #select{display:flex}
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
 </head><body>
 <div id="hud" class="hud"></div>
 <div id="hint">Esc: character select · Enter: rematch</div>
+<div id="post"><button class="rm" id="rematch">REMATCH</button><button class="cs" id="toSelect">CHARACTER SELECT</button></div>
 <div id="select">
-  <h1>KOL BRAWL</h1>
-  <div class="row">
-    <div class="col p1"><h2 style="color:#ff3b4a">P1</h2><div class="cards" id="p1cards"></div></div>
-    <div class="col"><h2>STAGE</h2><div class="cards" id="stagecards"></div><div style="margin-top:1.4vh">Stocks: <select id="stocks"><option>1</option><option>2</option><option selected>3</option><option>5</option></select></div></div>
-    <div class="col p2"><h2 style="color:#3b8bff">P2</h2><div class="cards" id="p2cards"></div><button class="tog" id="cpuTog">P2: CPU</button></div>
-  </div>
-  <button id="start">FIGHT!</button>
-  <div class="help">P1: A/D move · W jump (double jump) · S drop through platform · F attack (hold a direction for smash) · G special<br>P2: ←/→ move · ↑ jump · ↓ drop · K attack · L special. Break the glowing orb (3 hits), then press special to fire your FINISHER.</div>
+  <div class="top"><h1>KOL BRAWL</h1><div class="modes"><button data-m="2">2P</button><button data-m="4">4P</button></div></div>
+  <div class="grid" id="grid"></div>
+  <div class="slots" id="slots"></div>
+  <div class="bar"><div id="stages" style="display:flex;gap:1.2vh"></div>
+    <div class="stk">Stocks <select id="stocks"><option>1</option><option>2</option><option selected>3</option><option>5</option></select></div>
+    <button id="start">FIGHT!</button></div>
+  <div class="keys" id="keys"></div>
+  <div class="tip">Select screen: each player's move keys move their cursor · special key toggles HUMAN / CPU / OFF · Enter or gamepad START = FIGHT. Break the glowing orb (3 hits), then press special to fire your FINISHER.</div>
 </div>
 <script type="module">
 import * as THREE from 'three';
@@ -53,55 +82,146 @@ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadow
 renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.05;
 document.body.prepend(renderer.domElement);
 const game = new Game(renderer, document.getElementById('hud'));
+const $ = (s) => document.querySelector(s);
 
-// ---- input ----
-const MAPS = [
-  { left: 'KeyA', right: 'KeyD', up: 'KeyW', down: 'KeyS', attack: 'KeyF', special: 'KeyG' },
-  { left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown', attack: 'KeyK', special: 'KeyL' },
+// ---- input: keyboard maps per mode (no shared keys inside a mode) + gamepads 0-3 ----
+const SLOTC = ['#ff3b4a', '#3b8bff', '#ffc21a', '#3bff9a'];
+const MAP2 = [
+  { left: 'KeyA', right: 'KeyD', up: 'KeyW', down: 'KeyS', attack: 'KeyF', special: 'KeyG', label: 'A/D move · W jump · S drop · F attack · G special' },
+  { left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown', attack: 'KeyK', special: 'KeyL', label: '←/→ move · ↑ jump · ↓ drop · K attack · L special' },
 ];
-const down = new Set(), pressed = new Set();
-addEventListener('keydown', (e) => { if (!down.has(e.code)) pressed.add(e.code); down.add(e.code); if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); });
-addEventListener('keyup', (e) => down.delete(e.code));
-const readInput = (m) => ({ x: (down.has(m.right) ? 1 : 0) - (down.has(m.left) ? 1 : 0), jump: pressed.has(m.up), down: down.has(m.down), attack: pressed.has(m.attack), special: pressed.has(m.special) });
+const MAP4 = [
+  MAP2[0],
+  { left: 'KeyJ', right: 'KeyL', up: 'KeyI', down: 'KeyK', attack: 'KeyU', special: 'KeyO', label: 'J/L move · I jump · K drop · U attack · O special' },
+  { left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown', attack: 'Comma', special: 'Period', label: '←/→ move · ↑ jump · ↓ drop · , attack · . special' },
+  { left: 'Numpad4', right: 'Numpad6', up: 'Numpad8', down: 'Numpad5', attack: 'Numpad1', special: 'Numpad2', label: 'Num4/6 move · Num8 jump · Num5 drop · Num1 attack · Num2 special' },
+];
+const PADL = 'Pad: stick/D-pad move · A attack · B special · X/Y/up jump · down drop';
+const keyDown = new Set(), keyPressed = new Set();
+const GAMEKEYS = new Set([...MAP4, ...MAP2].flatMap((m) => [m.left, m.right, m.up, m.down, m.attack, m.special]));
+addEventListener('keydown', (e) => { if (!keyDown.has(e.code)) keyPressed.add(e.code); keyDown.add(e.code); if (GAMEKEYS.has(e.code) || e.code === 'Space') e.preventDefault(); });
+addEventListener('keyup', (e) => keyDown.delete(e.code));
+addEventListener('blur', () => keyDown.clear());
+const padPrev = [[], [], [], []];
+function readPad(i) {
+  const gp = (navigator.getGamepads ? navigator.getGamepads() : [])[i]; if (!gp || !gp.connected) return null;
+  const b = (k) => !!(gp.buttons[k] && gp.buttons[k].pressed), ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
+  const now = { l: b(14) || ax < -0.45, r: b(15) || ax > 0.45, u: b(12) || ay < -0.65 || b(2) || b(3), d: b(13) || ay > 0.6, a: b(0), s: b(1), st: b(9) };
+  const prev = padPrev[i]; const edge = (k) => now[k] && !prev[k]; padPrev[i] = now;
+  return { x: ax < -0.2 || ax > 0.2 ? Math.max(-1, Math.min(1, ax)) : (now.r ? 1 : 0) - (now.l ? 1 : 0), jump: edge('u'), down: now.d, attack: edge('a'), special: edge('s'),
+    navL: edge('l'), navR: edge('r'), navU: edge('u'), navD: edge('d'), start: edge('st') };
+}
+const maps = () => (sel.mode === 4 ? MAP4 : MAP2);
+function readInput(slot, pad) {
+  const m = maps()[slot], k = m ? { x: (keyDown.has(m.right) ? 1 : 0) - (keyDown.has(m.left) ? 1 : 0), jump: keyPressed.has(m.up), down: keyDown.has(m.down), attack: keyPressed.has(m.attack), special: keyPressed.has(m.special) }
+    : { x: 0, jump: false, down: false, attack: false, special: false };
+  if (pad) { if (pad.x) k.x = pad.x; k.jump ||= pad.jump; k.down ||= pad.down; k.attack ||= pad.attack; k.special ||= pad.special; }
+  return k;
+}
 
-// ---- select screen ----
-const sel = { p1: ROSTER[0].id, p2: (ROSTER[1] || ROSTER[0]).id, stage: STAGES[0].id, cpu: true };
-function cards(el, key) {
-  el.innerHTML = ROSTER.map((f) => '<div class="card" data-id="' + f.id + '"><img src="' + f.portrait + '"><div class="nm">' + f.name.toUpperCase() + '</div></div>').join('');
-  el.querySelectorAll('.card').forEach((c) => c.onclick = () => { sel[key] = c.dataset.id; refresh(); });
+// ---- select state ----
+const want = +(params.get('players') || 0), m4 = /^4p?$/i.test(params.get('mode') || '') || want >= 3;
+const sel = { mode: m4 ? 4 : 2, stage: STAGES[0].id, picks: [0, 1, 2, 3].map((i) => ROSTER[i % ROSTER.length].id), types: ['human', 'cpu', 'cpu', 'cpu'] };
+if (want === 3) sel.types[3] = 'off';
+const TYPES = ['human', 'cpu', 'off'];
+document.querySelectorAll('.modes button').forEach((b) => b.onclick = () => setMode(+b.dataset.m));
+function setMode(m) { sel.mode = m; if (m === 2) { sel.types[2] = sel.types[3] = 'off'; if (sel.types[1] === 'off') sel.types[1] = 'cpu'; } else { for (const i of [2, 3]) if (sel.types[i] === 'off') sel.types[i] = 'cpu'; } build(); }
+const grid = $('#grid');
+grid.innerHTML = ROSTER.map((f, i) => '<div class="fc" data-i="' + i + '"><div class="chips"></div><img src="' + f.portrait + '"><div class="nm">' + f.name.toUpperCase() + '</div><div class="hd">' + (f.handle || '') + '</div></div>').join('');
+let clickSlot = 0; // mouse picks go to the next active slot in turn (click a slot panel to choose who picks)
+grid.querySelectorAll('.fc').forEach((c) => c.onclick = () => { const act = activeSlots(); if (!act.length) return; if (!act.includes(clickSlot)) clickSlot = act[0]; pick(clickSlot, ROSTER[+c.dataset.i].id); clickSlot = act[(act.indexOf(clickSlot) + 1) % act.length]; refresh(); });
+const st = $('#stages');
+st.innerHTML = STAGES.map((s) => '<div class="stg" data-id="' + s.id + '" style="background:' + s.thumbColor + '">' + s.name.toUpperCase() + '<small>' + s.subtitle + '</small></div>').join('');
+st.querySelectorAll('.stg').forEach((c) => c.onclick = () => { sel.stage = c.dataset.id; refresh(); });
+const nSlots = () => sel.mode === 4 ? 4 : 2;
+const activeSlots = () => [0, 1, 2, 3].slice(0, nSlots()).filter((i) => sel.types[i] !== 'off');
+function pick(slot, id) { sel.picks[slot] = id; if (sel.types[slot] === 'off') sel.types[slot] = slot === 0 ? 'human' : 'cpu'; }
+function cycleType(slot) { sel.types[slot] = TYPES[(TYPES.indexOf(sel.types[slot]) + 1) % 3]; refresh(); }
+function build() {
+  const sl = $('#slots'); sl.innerHTML = '';
+  for (let i = 0; i < nSlots(); i++) {
+    const d = document.createElement('div'); d.className = 'slot'; d.style.setProperty('--sc', SLOTC[i]); d.dataset.s = i;
+    d.innerHTML = '<div class="art"></div><div class="shade"></div><div class="ph">P' + (i + 1) + '</div><button class="ty"></button><div class="sn"></div><div class="sh"></div><div class="kb"></div>';
+    d.querySelector('.ty').onclick = (e) => { e.stopPropagation(); cycleType(i); };
+    d.onclick = () => { clickSlot = i; refresh(); };
+    sl.appendChild(d);
+  }
+  $('#keys').innerHTML = maps().map((m, i) => '<div style="--sc:' + SLOTC[i] + '"><b>P' + (i + 1) + '</b> ' + m.label + '</div>').join('') + '<div style="--sc:#fff"><b>Gamepad 1-' + nSlots() + '</b> ' + PADL.replace('Pad: ', '') + '</div>';
+  document.querySelectorAll('.modes button').forEach((b) => b.classList.toggle('on', +b.dataset.m === sel.mode));
+  refresh();
 }
-cards(document.getElementById('p1cards'), 'p1'); cards(document.getElementById('p2cards'), 'p2');
-const sc = document.getElementById('stagecards');
-sc.innerHTML = STAGES.map((s) => '<div class="card stage" data-id="' + s.id + '"><div class="sw" style="background:' + s.thumbColor + '">' + s.name.toUpperCase() + '</div><small>' + s.subtitle + '</small></div>').join('');
-sc.querySelectorAll('.card').forEach((c) => c.onclick = () => { sel.stage = c.dataset.id; refresh(); });
-document.getElementById('cpuTog').onclick = () => { sel.cpu = !sel.cpu; refresh(); };
 function refresh() {
-  for (const k of ['p1', 'p2']) document.querySelectorAll('#' + k + 'cards .card').forEach((c) => c.classList.toggle('sel', c.dataset.id === sel[k]));
-  sc.querySelectorAll('.card').forEach((c) => c.classList.toggle('sel', c.dataset.id === sel.stage));
-  document.getElementById('cpuTog').textContent = sel.cpu ? 'P2: CPU' : 'P2: HUMAN';
+  const n = nSlots();
+  grid.querySelectorAll('.fc').forEach((c) => {
+    const id = ROSTER[+c.dataset.i].id, who = [];
+    for (let i = 0; i < n; i++) if (sel.types[i] !== 'off' && sel.picks[i] === id) who.push(i);
+    c.querySelector('.chips').innerHTML = who.map((i) => '<span class="chip" style="background:' + SLOTC[i] + '">' + (sel.types[i] === 'cpu' ? 'CPU' : 'P' + (i + 1)) + '</span>').join('');
+    c.classList.toggle('cur', who.length > 0); c.style.setProperty('--cc', who.length ? SLOTC[who[0]] : '#fff');
+    c.style.borderColor = who.length ? SLOTC[who[0]] : '';
+  });
+  document.querySelectorAll('.slot').forEach((d) => {
+    const i = +d.dataset.s, f = ROSTER.find((r) => r.id === sel.picks[i]), t = sel.types[i];
+    d.classList.toggle('off', t === 'off'); d.style.outline = clickSlot === i && t !== 'off' ? '.3vh dashed rgba(255,255,255,.55)' : '';
+    d.querySelector('.art').style.backgroundImage = 'url(' + f.portrait + ')';
+    d.querySelector('.sn').textContent = f.name.toUpperCase(); d.querySelector('.sh').textContent = f.handle || '';
+    const ty = d.querySelector('.ty'); ty.textContent = t.toUpperCase(); ty.className = 'ty ' + t;
+    d.querySelector('.kb').textContent = t === 'human' ? maps()[i].label + ' · pad ' + (i + 1) : t === 'cpu' ? 'Computer controlled' : '';
+  });
+  st.querySelectorAll('.stg').forEach((c) => c.classList.toggle('sel', c.dataset.id === sel.stage));
+  $('#start').disabled = activeSlots().length < 2;
 }
-refresh();
-let running = false, acc = 0, last = 0;
-async function start() {
-  document.getElementById('select').style.display = 'none';
-  await game.setup({ stage: sel.stage, fighters: [sel.p1, sel.p2], cpu: [false, sel.cpu], stocks: +document.getElementById('stocks').value, seed: (Math.random() * 1e9) | 0,
-    director: [{ t: 0, type: 'card', text: STAGES.find((s) => s.id === sel.stage).name.toUpperCase(), sub: 'GO!', dur: 1.6 }] });
-  running = true; acc = 0; last = performance.now();
+build();
+function navSelect(slot, dx, dy) {
+  if (sel.types[slot] === 'off') sel.types[slot] = slot === 0 ? 'human' : 'cpu';
+  const i = ROSTER.findIndex((r) => r.id === sel.picks[slot]), n = ROSTER.length; let j = i + dx + dy * 6;
+  j = ((j % n) + n) % n; sel.picks[slot] = ROSTER[j].id; refresh();
 }
-document.getElementById('start').onclick = start;
+
+// ---- match flow ----
+let running = false, acc = 0, last = 0, lastOpts = null;
+const selectShown = () => getComputedStyle($('#select')).display !== 'none';
+let starting = false;
+async function start(over = {}) {
+  const act = activeSlots(); if (act.length < 2 || starting) return false; starting = true;
+  document.body.classList.remove('showsel'); $('#select').style.display = 'none'; $('#post').style.display = 'none';
+  const stage = STAGES.find((s) => s.id === sel.stage);
+  lastOpts = Object.assign({ stage: sel.stage, fighters: act.map((i) => sel.picks[i]), cpu: act.map((i) => sel.types[i] === 'cpu'), slots: act, stocks: +$('#stocks').value, seed: (Math.random() * 1e9) | 0,
+    director: [{ t: 0, type: 'card', text: stage.name.toUpperCase(), sub: act.length > 2 ? act.length + '-PLAYER FREE-FOR-ALL · GO!' : 'GO!', dur: 1.6 }] }, over);
+  try { await game.setup(lastOpts); } finally { starting = false; }
+  running = true; acc = 0; last = performance.now(); return true;
+}
+async function rematch() { if (!lastOpts) return start(); $('#post').style.display = 'none'; await game.setup(Object.assign({}, lastOpts, capture ? {} : { seed: (Math.random() * 1e9) | 0 })); running = true; acc = 0; last = performance.now(); }
+function showSelect() { running = false; $('#post').style.display = 'none'; if (capture) document.body.classList.add('showsel'); $('#select').style.display = 'flex'; refresh(); }
+function updatePost() { $('#post').style.display = game.fighters && game.over && game.t - game.overT > 2.2 && !selectShown() ? 'flex' : 'none'; }
+$('#start').onclick = () => start();
+document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button'); if (b) b.blur(); }); // so Enter never re-clicks a focused button
+$('#rematch').onclick = () => rematch();
+$('#toSelect').onclick = () => showSelect();
 addEventListener('keydown', (e) => {
   if (capture) return;
-  if (e.code === 'Escape') { running = false; document.getElementById('select').style.display = 'flex'; }
-  if (e.code === 'Enter') { if (!running || game.over) start(); }
+  if (e.code === 'Escape') showSelect();
+  if (e.code === 'Enter' || e.code === 'NumpadEnter') { if (selectShown()) start(); else if (!running || game.over) rematch(); }
 });
 if (!capture) {
   const loop = (now) => {
     requestAnimationFrame(loop);
-    if (!running) return;
+    const pads = [0, 1, 2, 3].map(readPad);
+    if (selectShown()) {
+      // keyboard + gamepad cursor control on the select screen
+      maps().forEach((m, i) => { if (i >= nSlots()) return;
+        if (keyPressed.has(m.left)) navSelect(i, -1, 0); if (keyPressed.has(m.right)) navSelect(i, 1, 0);
+        if (keyPressed.has(m.up)) navSelect(i, 0, -1); if (keyPressed.has(m.down)) navSelect(i, 0, 1);
+        if (keyPressed.has(m.special)) cycleType(i); });
+      pads.forEach((p, i) => { if (!p || i >= nSlots()) return; if (p.navL) navSelect(i, -1, 0); if (p.navR) navSelect(i, 1, 0); if (p.navU) navSelect(i, 0, -1); if (p.navD) navSelect(i, 0, 1); if (p.special) cycleType(i); if (p.start) start(); });
+      keyPressed.clear(); return;
+    }
+    if (!running) { keyPressed.clear(); return; }
+    if (game.over && pads.some((p) => p && p.start)) { rematch(); return; }
     acc += Math.min(0.1, (now - last) / 1000); last = now;
     let first = true;
-    while (acc >= DT) { game.step([readInput(MAPS[0]), readInput(MAPS[1])]); if (first) { pressed.clear(); first = false; } acc -= DT; }
-    game.render(innerWidth, innerHeight);
+    const slots = lastOpts.slots;
+    while (acc >= DT) { game.step(slots.map((s) => readInput(s, first ? pads[s] : null))); if (first) { keyPressed.clear(); first = false; } acc -= DT; }
+    game.render(innerWidth, innerHeight); updatePost();
   };
   requestAnimationFrame(loop);
 }
@@ -110,10 +230,14 @@ if (!capture) {
 window.KB = {
   async startMatch(o) { await game.setup(o); return true; },
   step(n) { for (let i = 0; i < n; i++) game.step([]); return { t: game.t, over: game.over, p: game.fighters.map((f) => [Math.round(f.percent), f.stocks, f.state, f.hasFinisher]) }; },
-  render(w, h) { game.render(w, h); },
+  render(w, h) { game.render(w, h); updatePost(); },
   heroShot(w, h) { document.querySelector('.hud-panels').style.display = 'none'; document.querySelector('.hud-tags').style.display = 'none'; game.heroShot(w, h); },
   get game() { return game; },
   state() { return { t: game.t, over: game.over, f: game.fighters.map((f) => ({ x: +f.x.toFixed(2), y: +f.y.toFixed(2), p: Math.round(f.percent), s: f.stocks, st: f.state, fin: f.hasFinisher })), orb: !!game.orb }; },
+  // v3.18 select-screen hooks (used by the demo clip / screenshots)
+  showSelect(mode) { if (mode) setMode(mode); showSelect(); },
+  setMode, pick(slot, id) { pick(slot, id); clickSlot = slot; refresh(); }, nav: navSelect, setType(slot, t) { sel.types[slot] = t; refresh(); }, setStage(id) { sel.stage = id; refresh(); },
+  fight(over) { return start(over || {}); }, sel,
 };
 window.__ready = true;
 </script></body></html>

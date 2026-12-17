@@ -5,7 +5,11 @@ export function cpuInput(game, f) {
   if (f.state === 'dead' || f.state === 'respawn') return inp;
   const rng = game.rng, dt = game.dt;
   ai.cd -= dt; ai.spec -= dt;
-  const opp = game.fighters.filter((o) => o !== f && o.state !== 'dead').sort((a, b) => Math.abs(a.x - f.x) - Math.abs(b.x - f.x))[0];
+  // v3.18 multi-fighter: target the nearest live opponent; with 3-4 fighters skip anyone still respawning (invulnerable) when another target exists
+  let opps = game.fighters.filter((o) => o !== f && o.state !== 'dead');
+  if (opps.length > 1) { const live = opps.filter((o) => o.state !== 'respawn' && o.invuln <= 0); if (live.length) opps = live; opps.sort((a, b) => Math.hypot(a.x - f.x, (a.y - f.y) * 0.7) - Math.hypot(b.x - f.x, (b.y - f.y) * 0.7)); }
+  else opps.sort((a, b) => Math.abs(a.x - f.x) - Math.abs(b.x - f.x));
+  const opp = opps[0];
   const solid = game.platforms.filter((p) => !p.soft); const x1 = Math.min(...solid.map((p) => p.x1)), x2 = Math.max(...solid.map((p) => p.x2));
   if (!f.grounded && (f.x < x1 + 0.3 || f.x > x2 - 0.3 || f.y < -0.3)) {
     inp.x = f.x < (x1 + x2) / 2 ? 1 : -1;

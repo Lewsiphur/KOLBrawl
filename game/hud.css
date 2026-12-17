@@ -30,3 +30,12 @@
 .hud-game{position:absolute;inset:0;display:none;text-align:center;padding-top:26vh;background:radial-gradient(rgba(0,0,0,0),rgba(0,0,0,.35))}
 .hud-game .g1{display:inline-block;font-size:22vh;color:#FFC21A;-webkit-text-stroke:1vh #111;paint-order:stroke fill;text-shadow:1.4vh 1.4vh 0 #b0121f}
 .hud-game .g2{font-size:5.5vh;color:#fff;-webkit-text-stroke:.4vh #111;paint-order:stroke fill;margin-top:2vh}
+/* v3.18: 3-4 player cards share the bottom strip (still below the courtside ticker) */
+.hud-panels.n3,.hud-panels.n4{gap:1.4vw}
+.hud-panels.n4 .pp{min-width:26vh;padding-right:1.8vh}
+.hud-panels.n4 .pinfo{min-width:14.5vh}
+.hud-panels.n4 .pc{font-size:5vh}
+@media (max-aspect-ratio:16/10){.hud-panels.n4 .pp{min-width:22vh}.hud-panels.n4 .pf{width:7vh;height:7vh}.hud-panels.n4 .pt{left:8.2vh}.hud-panels.n4 .pinfo{min-width:12vh}}
+.hud-game .gw{display:none;width:max-content;margin-left:auto;margin-right:auto;align-items:center;gap:1.4vh;margin-top:1.6vh;background:rgba(10,12,24,.85);border:.35vh solid var(--tc);border-radius:1.4vh;padding:.8vh 2vh .8vh .8vh;transform-origin:center}
+.hud-game .gw img{width:9vh;height:9vh;border-radius:1vh;object-fit:cover;border:.3vh solid #fff}
+.hud-game .gt{font-size:4vh;color:var(--tc);-webkit-text-stroke:.25vh #111;paint-order:stroke fill;font-style:italic}
