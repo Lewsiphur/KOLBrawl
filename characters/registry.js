@@ -237,6 +237,28 @@ export const ROSTER = [
       damage: 30, base: 26, growth: 0.12, angle: 50, range: 10, radius: 3.2, targeted: true, impactLocal: [0, 0, 0], fxSpace: 'world',
       cam: [[0, 7, 0.6, 0], [0.8, 9, 1.8, 0], [1.4, 10.5, 1.2, 0.55], [1.8, 9.5, 0.4, 0.85]] },
   },
+  {
+    id: 'quantum-clavicular', name: 'Quantum Clavicular', short: 'Q.CLAV', handle: '', portrait: 'assets/quantum-clavicular-pfp.png', color: '#39E6FF',
+    module: './quantum-clavicular/quantum-clavicular.js', viewer: { hero: { target: 1.65, r: 7.2, h: 2.4 } },
+    scale: 0.9, height: 2.6, hurt: { y: 1.25, r: 1.0 },
+    stats: { weight: 100, walk: 7.6, air: 6.4, accel: 50, jump: 15.2, doubleJump: 13.2, gravity: 37, maxFall: 17.5 },
+    moves: {
+      jab: { type: 'melee', name: 'Jawline Jab', startup: 4, active: 4, recovery: 10, damage: 3.5, angle: 38, base: 6, growth: 0.05, lunge: 0.25,
+        hitbox: { x: 1.05, y: 1.15, r: 0.85 }, limb: 'handR',
+        windup: { armR: [0.45, 0, -0.35], spine: [0.1, -0.4, 0] }, pose: { armR: [-1.6, 0, 0.25], spine: [0.15, 0.5, 0], root: [0, 0.25, 0], head: [0, -0.3, 0] }, follow: { armR: [-1.25, 0, 0.35], spine: [0.1, 0.35, 0], root: [0, 0.15, 0] } },
+      smash: { type: 'melee', name: 'Mewing Uppercut', startup: 12, active: 5, recovery: 22, damage: 13, angle: 78, base: 9, growth: 0.12, hop: 0.25, lunge: 0.2,
+        hitbox: { x: 0.8, y: 1.7, r: 0.95 }, limb: 'handR',
+        windup: { armR: [0.6, 0, -0.3], spine: [0.2, -0.3, 0], root: [0, -0.2, 0] },
+        pose: { armR: [-2.9, 0, 0.2], spine: [-0.3, 0.3, 0], root: [0, 0.3, 0], head: [-0.2, 0, 0] }, follow: { armR: [-2.2, 0, 0.2], spine: [-0.15, 0.2, 0] } },
+      special: { type: 'projectile', name: 'Qubit Flick', startup: 9, active: 1, recovery: 18, damage: 7, angle: 35, base: 7, growth: 0.07,
+        speed: 16, life: 1.1, spawn: { x: 1.0, y: 1.6 }, r: 0.42, mesh: 'qubit',
+        windup: { armR: [-0.4, 0, -0.9], spine: [0, 0.3, 0] }, pose: { armR: [-1.7, 0, 0.1], spine: [0.15, -0.3, 0], head: [0.1, 0, 0] }, follow: { armR: [-1.3, 0, 0.2] } },
+    },
+    // Quantum Supremacy: slicks his hair back smugly -> holographic qubits orbit him -> finger snap collapses a superposition burst on the target
+    finisher: { name: 'Quantum Supremacy', title: 'DECOHERED!', titleColor: '#39E6FF', duration: 3.3, impact: 1.85,
+      damage: 30, base: 26, growth: 0.12, angle: 48, range: 10, radius: 3.2, targeted: true, impactLocal: [0, 0, 0], fxSpace: 'world',
+      cam: [[0, 7, 0.6, 0], [0.8, 9, 1.8, 0], [1.4, 10.5, 1.2, 0.55], [1.85, 9.5, 0.4, 0.85]] },
+  },
 ];
 export const getFighter = (id) => ROSTER.find((f) => f.id === id) || ROSTER[0];
 export const loadFighterModule = (entry) => import(new URL(entry.module, import.meta.url).href);
