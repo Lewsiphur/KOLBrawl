@@ -22,7 +22,8 @@ export default {
   build(ctx) {
     const { scene, rng, hud, lights } = ctx;
     const root = new THREE.Group(); scene.add(root);
-    scene.background = SKY.clone(); scene.fog = new THREE.Fog(SKY.clone(), 60, 160);
+    scene.background = SKY.clone(); scene.fog = new THREE.Fog(SKY.clone(), 55, 170);
+    lights.hemi.intensity = 1.4; lights.key.intensity = 2.15; lights.fill.intensity = 0.9; lights.rim.intensity = 1.2; // v3.6 softer, balanced daylight
     const base = { hemi: lights.hemi.intensity, key: lights.key.intensity, fill: lights.fill.intensity, rim: lights.rim.intensity };
     // sea + sun
     const seaMat = new THREE.MeshPhysicalMaterial({ color: SEA.clone(), roughness: 0.12, clearcoat: 1, metalness: 0.05 });
@@ -34,7 +35,7 @@ export default {
     const terrace = slab(16, 1.4, 8, 0.45, vinyl(0xB9814E, { roughness: 0.55, clearcoat: 0.35 })); terrace.position.set(-1, -0.7, 0); root.add(terrace);
     mesh(new THREE.BoxGeometry(16.3, 0.18, 0.2), vinyl(0xffffff), root, [-1, -0.02, 4.12]);
     // pool
-    mesh(new THREE.BoxGeometry(5, 0.05, 2.4), vinyl(0x34c8ff, { roughness: 0.05, clearcoat: 1, emissive: 0x0a4a66 }), root, [-5, 0.03, 2.4]);
+    mesh(new THREE.BoxGeometry(5, 0.05, 2.4), vinyl(0x34c8ff, { roughness: 0.05, clearcoat: 1, emissive: 0x0a4a66 }), root, [-5, 0.035, 2.4]);
     for (const [x, z, w, d] of [[-5, 1.15, 5.3, 0.15], [-5, 3.65, 5.3, 0.15], [-7.6, 2.4, 0.15, 2.6], [-2.4, 2.4, 0.15, 2.6]]) mesh(new THREE.BoxGeometry(w, 0.12, d), vinyl(0xffffff), root, [x, 0.06, z]);
     // dock
     for (let i = 0; i < 14; i++) mesh(new THREE.BoxGeometry(0.44, 0.2, 3.4), vinyl(i % 2 ? 0xA8743F : 0x9c6a38, { roughness: 0.7, clearcoat: 0.2 }), root, [7.25 + i * 0.5, -0.1, 0]);
@@ -49,7 +50,10 @@ export default {
     const nameTex = canvasTex(512, 96, (g, w, h) => { g.clearRect(0, 0, w, h); g.font = 'italic 900 64px Arial Black, Arial'; g.fillStyle = '#1d2a55'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('MARGIN CALL', w / 2, h / 2); });
     mesh(new THREE.PlaneGeometry(4.2, 0.8), new THREE.MeshBasicMaterial({ map: nameTex, transparent: true }), yacht, [1, 0.6, 1.72]);
     // glassy office towers
-    const winTex = canvasTex(256, 512, (g, w, h) => { g.fillStyle = '#9fd6f0'; g.fillRect(0, 0, w, h); for (let y = 8; y < h; y += 32) for (let x = 8; x < w; x += 32) { g.fillStyle = (x * 7 + y * 3) % 5 ? '#5aa9d6' : '#d8f3ff'; g.fillRect(x, y, 24, 24); } });
+    const winTex = canvasTex(256, 512, (g, w, h) => { // v3.6: softer, lower-contrast windows + vertical glass gradient to reduce moire/aliasing
+      const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#a9dcf2'); gr.addColorStop(0.5, '#8fcbe8'); gr.addColorStop(1, '#6fb4da'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      for (let y = 8; y < h; y += 32) for (let x = 8; x < w; x += 32) { g.fillStyle = (x * 7 + y * 3) % 5 ? 'rgba(90,160,205,.55)' : 'rgba(225,245,255,.6)'; g.beginPath(); g.roundRect(x, y, 24, 24, 3); g.fill(); }
+      g.fillStyle = 'rgba(255,255,255,.10)'; g.beginPath(); g.moveTo(0, h); g.lineTo(w * 0.55, 0); g.lineTo(w * 0.8, 0); g.lineTo(w * 0.25, h); g.fill(); });
     winTex.wrapS = winTex.wrapT = THREE.RepeatWrapping;
     for (const [x, h, w] of [[-13, 15, 9], [-2, 21, 8], [9, 13, 9], [18, 17, 7]]) {
       const tm = winTex.clone(); tm.needsUpdate = true; tm.repeat.set(w / 4, h / 4);

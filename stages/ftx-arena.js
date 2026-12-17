@@ -1,6 +1,17 @@
 // FTX Arena: exchange-floor parody stage. Hazard: giant FTT coin rolls across the main platform.
 import * as THREE from 'three';
-import { vinyl, glow, canvasTex, slab, mesh, smooth } from './common.js';
+import { vinyl, glow, canvasTex, slab, mesh, smooth, wordmark } from './common.js';
+// minimal position+normal merge (vendored three has no BufferGeometryUtils)
+const mergeGeos = (gs) => {
+  const parts = gs.map((g) => (g.index ? g.toNonIndexed() : g)); const out = new THREE.BufferGeometry();
+  for (const name of ['position', 'normal', 'color']) { // color: per-part tints (v3.6)
+    if (parts.some((g) => !g.attributes[name])) continue;
+    const total = parts.reduce((a, g) => a + g.attributes[name].array.length, 0); const arr = new Float32Array(total); let o = 0;
+    for (const g of parts) { arr.set(g.attributes[name].array, o); o += g.attributes[name].array.length; }
+    out.setAttribute(name, new THREE.BufferAttribute(arr, 3));
+  }
+  return out;
+};
 
 const TICKER = 'FTT ▼ 87.3%     SRM ▼ 91.0%     CUSTOMER FUNDS ▼ 100%     WITHDRAWALS: PAUSED     SOL ▼ 12.4%     "ASSETS ARE FINE" ▼ 99.9%     MARGIN CALLS ▲ 4,200%     ';
 
@@ -22,59 +33,115 @@ export default {
     const root = new THREE.Group(); scene.add(root);
     scene.background = new THREE.Color(0x121a33); scene.fog = new THREE.Fog(0x121a33, 48, 120);
     ctx.lights.hemi.color.set(0xcfe0ff); ctx.lights.hemi.groundColor.set(0x2a2040);
+    ctx.lights.hemi.intensity = 1.45; ctx.lights.key.intensity = 2.1; ctx.lights.fill.intensity = 0.95; ctx.lights.rim.intensity = 1.6; // v3.6 softer key, stronger ambient + rim so fighters separate from the crowd
 
     // main platform + trading floor decal
     const deck = slab(22, 1.4, 7, 0.5, vinyl(0x27314d)); deck.position.y = -0.7; root.add(deck);
-    const floorTex = canvasTex(1024, 320, (g, w, h) => {
-      g.fillStyle = '#1c2440'; g.fillRect(0, 0, w, h);
-      for (let x = 0; x < w; x += 64) for (let y = 0; y < h; y += 64) { g.fillStyle = (x / 64 + y / 64) % 2 ? '#222c4c' : '#1a2242'; g.fillRect(x + 2, y + 2, 60, 60); }
-      g.font = '900 36px Arial Black, Arial'; g.textAlign = 'center';
-      for (let i = 0; i < 9; i++) { g.fillStyle = i % 3 === 1 ? 'rgba(60,255,160,.35)' : 'rgba(255,60,80,.45)'; g.fillText(i % 3 === 1 ? '▲' : '▼', 60 + i * 115, 180 + (i % 2) * 60); }
-      g.fillStyle = 'rgba(255,255,255,.08)'; g.font = '900 120px Arial Black, Arial'; g.fillText('FTX ARENA', w / 2, 140);
+    const floorTex = canvasTex(2048, 640, (g, w, h) => {
+      g.fillStyle = '#171e38'; g.fillRect(0, 0, w, h);
+      for (let x = 0; x < w; x += 128) for (let y = 0; y < h; y += 128) { g.fillStyle = (x / 128 + y / 128) % 2 ? '#1b2340' : '#161d36'; g.fillRect(x + 3, y + 3, 122, 122); }
+      // center-court mark: ring + original FTX ARENA parody lettering
+      g.strokeStyle = 'rgba(255,194,26,.85)'; g.lineWidth = 12; g.beginPath(); g.ellipse(w / 2, h / 2, 560, 250, 0, 0, 6.283); g.stroke();
+      g.strokeStyle = 'rgba(51,225,255,.45)'; g.lineWidth = 5; g.beginPath(); g.ellipse(w / 2, h / 2, 520, 222, 0, 0, 6.283); g.stroke();
+      g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 6; g.beginPath(); g.moveTo(w / 2, 40); g.lineTo(w / 2, h - 40); g.stroke();
+      wordmark(g, 'FTX ARENA', w / 2, h / 2 + 6, 170, 'rgba(255,214,90,.92)', 'rgba(8,12,26,.85)');
+      // court boundary lines
+      g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 8; g.strokeRect(40, 36, w - 80, h - 72);
     });
-    mesh(new THREE.PlaneGeometry(21.6, 6.6), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.35 }), root, [0, 0.012, 0], [-Math.PI / 2, 0, 0]);
-    mesh(new THREE.BoxGeometry(22.2, 0.12, 0.12), new THREE.MeshBasicMaterial({ color: 0x33e1ff }), root, [0, 0.0, 3.58]);
+    mesh(new THREE.PlaneGeometry(21.6, 6.6), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.7, metalness: 0.0 }), root, [0, 0.085, 0], [-Math.PI / 2, 0, 0]);
+    mesh(new THREE.BoxGeometry(22.1, 0.1, 0.14), new THREE.MeshStandardMaterial({ color: 0x33e1ff, emissive: 0x1fb6d6, emissiveIntensity: 0.8, roughness: 0.4 }), root, [0, 0.03, 3.5]);
+    mesh(new THREE.BoxGeometry(22.1, 0.08, 0.1), new THREE.MeshStandardMaterial({ color: 0xFFC21A, emissive: 0xb07f00, emissiveIntensity: 0.5, roughness: 0.4 }), root, [0, -1.36, 3.56]);
     mesh(new THREE.BoxGeometry(18, 4, 5), vinyl(0x161c30), root, [0, -3.2, -0.3], [0, 0, 0], [1, 1, 1]);
     // front ticker ribbon on the deck face
     const ribbon = canvasTex(2048, 64, () => {});
-    mesh(new THREE.PlaneGeometry(21.4, 0.8), new THREE.MeshBasicMaterial({ map: ribbon }), root, [0, -0.72, 3.59]);
+    mesh(new THREE.PlaneGeometry(21.4, 0.8), new THREE.MeshBasicMaterial({ map: ribbon }), root, [0, -0.72, 3.64]);
+    mesh(new THREE.BoxGeometry(21.7, 0.98, 0.04), vinyl(0x070a14), root, [0, -0.72, 3.61]);
     // floating glass platforms
     for (const p of this.platforms.slice(1)) {
       const s = slab(p.x2 - p.x1, 0.4, 3, 0.18, vinyl(0x6fd8ff, { transparent: true, opacity: 0.8, roughness: 0.1, clearcoat: 1 }));
       s.position.set((p.x1 + p.x2) / 2, p.y - 0.2, 0); root.add(s);
       mesh(new THREE.BoxGeometry(p.x2 - p.x1 + 0.1, 0.07, 0.07), new THREE.MeshBasicMaterial({ color: 0xFFC21A }), root, [(p.x1 + p.x2) / 2, p.y - 0.36, 1.58]);
     }
-    // crowd stands + instanced toy crowd
+    // crowd stands + instanced low-poly fans (v3.6: replaces the pill-figure crowd)
     const tiers = 7, perRow = 50;
-    for (let i = 0; i < tiers; i++) mesh(new THREE.BoxGeometry(64, 1.2, 1.7), vinyl(i % 2 ? 0x1d2442 : 0x222a4c), root, [0, -2.6 + i * 1.2, -11 - i * 1.6]);
+    for (let i = 0; i < tiers; i++) {
+      mesh(new THREE.BoxGeometry(64, 1.2, 1.7), vinyl(i % 2 ? 0x1a213c : 0x1f2746, { roughness: 0.8, clearcoat: 0.1 }), root, [0, -2.6 + i * 1.2, -11 - i * 1.6]);
+      mesh(new THREE.BoxGeometry(64, 0.06, 1.72), new THREE.MeshStandardMaterial({ color: 0x2e3a66, roughness: 0.6 }), root, [0, -2.0 + i * 1.2 + 0.0, -11 - i * 1.6]);
+    }
+    // aisle steps between sections
+    for (const ax of [-20, -7, 7, 20]) for (let i = 0; i < tiers; i++) mesh(new THREE.BoxGeometry(0.9, 0.08, 1.5), new THREE.MeshStandardMaterial({ color: 0x3a4778, roughness: 0.7 }), root, [ax, -1.97 + i * 1.2, -11 - i * 1.6]);
     const n = tiers * perRow;
-    const bodies = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.32, 0.42, 4, 8), new THREE.MeshStandardMaterial({ roughness: 0.5 }), n);
-    const heads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.3, 12, 10), new THREE.MeshStandardMaterial({ roughness: 0.45 }), n);
-    const shirts = [0xff4d5e, 0xffc21a, 0x3be0ff, 0xffffff, 0x8a5cff, 0x3bff9a, 0xff7ad9], skins = [0xf1c9a5, 0xd9a273, 0xa86f45, 0x6e4529, 0xffe0c4];
+    const fanMat = new THREE.MeshStandardMaterial({ roughness: 0.75, metalness: 0.0, vertexColors: true });
+    // merge torso + head + arms into one low-poly fan geometry so the whole crowd is 2 draw calls (fans + phone lights)
+    const geos = [];
+    // v3.6b: vertex tints so heads/hair read as dark silhouettes while the torso keeps the instance team color
+    const tint = (geo, c) => { geo = geo.index ? geo.toNonIndexed() : geo; const cnt = geo.attributes.position.count, a = new Float32Array(cnt * 3); const col = new THREE.Color(c); for (let i = 0; i < cnt; i++) { a[i * 3] = col.r; a[i * 3 + 1] = col.g; a[i * 3 + 2] = col.b; } geo.setAttribute('color', new THREE.BufferAttribute(a, 3)); return geo; };
+    const addGeo = (geo, y, sx = 1, sy = 1, sz = 1, rz = 0, x = 0, c = 0xffffff) => { geo = tint(geo, c); geo.scale(sx, sy, sz); if (rz) geo.rotateZ(rz); geo.translate(x, y, 0); geos.push(geo); };
+    addGeo(new THREE.CylinderGeometry(0.3, 0.24, 0.6, 8), 0.3, 1, 1, 0.75);                 // torso (shoulders wider than waist)
+    addGeo(new THREE.CylinderGeometry(0.09, 0.1, 0.12, 6), 0.65, 1, 1, 1, 0, 0, 0x8a8a8a);  // neck
+    addGeo(new THREE.SphereGeometry(0.2, 10, 8), 0.82, 1, 1.08, 1, 0, 0, 0x9a8068);         // head (skin-toned, muted)
+    addGeo(new THREE.SphereGeometry(0.21, 10, 6, 0, 6.283, 0, 1.25), 0.85, 1, 1.05, 1, 0, 0, 0x2a2230); // hair cap
+    addGeo(new THREE.CylinderGeometry(0.055, 0.065, 0.5, 5), 0.72, 1, 1, 1, -2.55, -0.36);  // left arm raised
+    addGeo(new THREE.CylinderGeometry(0.055, 0.065, 0.5, 5), 0.72, 1, 1, 1, 2.55, 0.36);   // right arm raised
+    const merged = mergeGeos(geos);
+    const fans = new THREE.InstancedMesh(merged, fanMat, n);
+    const phones = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.11, 0.17), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }), n);
+    // team colors, slightly muted so the fighters read in front
+    const shirts = [0xd9455a, 0xd9a524, 0x35b8d6, 0xc9cedd, 0x7450d6, 0x36c985, 0xd66ab8, 0x2c3a6b], skins = [0xd9b08e, 0xc08d63, 0x95623f, 0x63402a, 0xe8c9ae];
     const seats = []; const col = new THREE.Color();
     for (let i = 0; i < tiers; i++) for (let j = 0; j < perRow; j++) {
-      const k = i * perRow + j; seats.push({ x: -29 + j * 1.18 + (i % 2) * 0.5, y: -2.0 + i * 1.2 + 0.55, z: -11 - i * 1.6, ph: rng() * 6.28, sp: 5 + rng() * 4 });
-      bodies.setColorAt(k, col.set(shirts[Math.floor(rng() * shirts.length)])); heads.setColorAt(k, col.set(skins[Math.floor(rng() * skins.length)]));
+      const k = i * perRow + j; const x = -29 + j * 1.18 + (i % 2) * 0.5;
+      seats.push({ x, y: -1.98 + i * 1.2, z: -10.6 - i * 1.6, ph: rng() * 6.28, sp: 2.2 + rng() * 2.2, phx: rng() * 6.28, phone: rng() < 0.22, tw: rng() * 6.28 });
+      fans.setColorAt(k, col.set(shirts[Math.floor(rng() * shirts.length)]).multiplyScalar(0.72 - i * 0.035)); // darker toward the back rows
     }
-    root.add(bodies, heads); const dummy = new THREE.Object3D();
+    fans.castShadow = false; fans.receiveShadow = false; phones.frustumCulled = false; fans.frustumCulled = false;
+    root.add(fans, phones); const dummy = new THREE.Object3D();
     // giant screens
     const screenTex = canvasTex(1024, 480, () => {});
     mesh(new THREE.BoxGeometry(16.6, 8.2, 0.6), vinyl(0x0b0f1c), root, [0, 13, -23]);
-    mesh(new THREE.PlaneGeometry(16, 7.6), new THREE.MeshBasicMaterial({ map: screenTex }), root, [0, 13, -22.68]);
+    mesh(new THREE.PlaneGeometry(16, 7.6), new THREE.MeshBasicMaterial({ map: screenTex }), root, [0, 13, -22.62]); // pulled forward off the frame face (was coplanar-ish: z-fighting)
     const sideTex = [canvasTex(1024, 200, () => {}), canvasTex(1024, 200, () => {})];
     for (const [i, sx] of [[0, -1], [1, 1]]) {
       const g = new THREE.Group(); g.position.set(sx * 17, 8, -17); g.rotation.y = -sx * 0.45; root.add(g);
       mesh(new THREE.BoxGeometry(12.6, 2.9, 0.4), vinyl(0x0b0f1c), g, [0, 0, -0.25]);
-      mesh(new THREE.PlaneGeometry(12, 2.4), new THREE.MeshBasicMaterial({ map: sideTex[i] }), g, [0, 0, 0]);
+      mesh(new THREE.PlaneGeometry(12, 2.4), new THREE.MeshBasicMaterial({ map: sideTex[i] }), g, [0, 0, 0.02]);
     }
-    const signTex = canvasTex(1024, 180, (g, w, h) => {
-      g.fillStyle = '#0b0f1c'; g.fillRect(0, 0, w, h); g.font = 'italic 900 128px Arial Black, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillStyle = '#FFC21A'; g.fillText('FTX ARENA', w / 2, h / 2 + 6);
+    // ---- v3.6 FTX ARENA branding (original parody lettering, no real logo artwork) ----
+    // big overhead sign above the jumbotron
+    const signTex = canvasTex(2048, 400, (g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#141b33'); gr.addColorStop(1, '#080b16'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      g.strokeStyle = '#FFC21A'; g.lineWidth = 14; g.strokeRect(12, 12, w - 24, h - 24);
+      g.strokeStyle = 'rgba(51,225,255,.8)'; g.lineWidth = 5; g.strokeRect(30, 30, w - 60, h - 60);
+      wordmark(g, 'FTX ARENA', w / 2, h / 2 + 8, 270, '#FFC21A', '#0b0f1c', '#7a1414');
     });
-    mesh(new THREE.PlaneGeometry(14, 2.4), new THREE.MeshBasicMaterial({ map: signTex }), root, [0, 18.6, -22.7]);
+    mesh(new THREE.BoxGeometry(19.2, 3.9, 0.6), vinyl(0x0b0f1c), root, [0, 19.3, -23]);
+    mesh(new THREE.PlaneGeometry(18.6, 3.6), new THREE.MeshBasicMaterial({ map: signTex }), root, [0, 19.3, -22.66]);
+    // jumbotron header strip
+    const jumboTex = canvasTex(1024, 128, (g, w, h) => { g.fillStyle = '#0b0f1c'; g.fillRect(0, 0, w, h); g.fillStyle = '#FFC21A'; g.fillRect(0, h - 8, w, 8); wordmark(g, 'FTX ARENA', w / 2, h / 2 - 2, 92, '#ffffff', '#0b0f1c'); });
+    mesh(new THREE.BoxGeometry(16.6, 1.3, 0.6), vinyl(0x0b0f1c), root, [0, 17.75, -23]);
+    mesh(new THREE.PlaneGeometry(16.2, 1.15), new THREE.MeshBasicMaterial({ map: jumboTex }), root, [0, 17.75, -22.66]);
+    // hanging banners flanking the jumbotron
+    const bannerTex = canvasTex(256, 768, (g, w, h) => {
+      g.fillStyle = '#b3121f'; g.fillRect(0, 0, w, h); g.fillStyle = '#FFC21A'; g.fillRect(0, 0, w, 18); g.fillRect(0, h - 18, w, 18);
+      g.strokeStyle = 'rgba(255,194,26,.9)'; g.lineWidth = 8; g.strokeRect(16, 34, w - 32, h - 68);
+      g.save(); g.translate(w / 2, h / 2); g.rotate(-Math.PI / 2); wordmark(g, 'FTX ARENA', 0, 0, 104, '#ffffff', '#5a0a10'); g.restore();
+    });
+    for (const sx of [-1, 1]) {
+      mesh(new THREE.PlaneGeometry(2.3, 6.9), new THREE.MeshStandardMaterial({ map: bannerTex, roughness: 0.8, side: THREE.DoubleSide }), root, [sx * 11.6, 12.6, -22.4]);
+      mesh(new THREE.CylinderGeometry(0.07, 0.07, 2.9, 8), vinyl(0xd0d4e0), root, [sx * 11.6, 16.2, -22.4], [0, 0, Math.PI / 2]);
+    }
+    // courtside ribbon boards: FTX ARENA end panels framing the scrolling parody ticker
+    const panelTex = canvasTex(512, 128, (g, w, h) => { g.fillStyle = '#0b2a4a'; g.fillRect(0, 0, w, h); g.fillStyle = '#33e1ff'; g.fillRect(0, 0, 10, h); g.fillRect(w - 10, 0, 10, h); wordmark(g, 'FTX ARENA', w / 2, h / 2 + 2, 84, '#FFC21A', '#06101f'); });
+    for (const sx of [-1, 1]) mesh(new THREE.PlaneGeometry(3.4, 0.8), new THREE.MeshBasicMaterial({ map: panelTex }), root, [sx * 9.0, -0.72, 3.655]);
+    // side ribbon boards along the stands' front wall
+    const sideRibbonTex = canvasTex(1024, 128, (g, w, h) => { g.fillStyle = '#081226'; g.fillRect(0, 0, w, h); wordmark(g, 'FTX ARENA   ·   FTX ARENA', w / 2, h / 2 + 2, 80, '#33e1ff', '#030812'); });
+    for (const sx of [-1, 1]) {
+      mesh(new THREE.BoxGeometry(12, 1.3, 0.3), vinyl(0x0b0f1c), root, [sx * 18.5, -1.2, -9.6]);
+      mesh(new THREE.PlaneGeometry(11.6, 1.05), new THREE.MeshBasicMaterial({ map: sideRibbonTex }), root, [sx * 18.5, -1.2, -9.43]);
+    }
     // sweeping spotlight beams
     const beams = [];
-    for (let i = 0; i < 4; i++) { const b = new THREE.Mesh(new THREE.ConeGeometry(2.2, 26, 24, 1, true), glow(i % 2 ? 0x3be0ff : 0xffc21a, 0.08)); b.geometry.translate(0, -13, 0); b.position.set(-15 + i * 10, 25, -6); root.add(b); beams.push(b); }
+    for (let i = 0; i < 4; i++) { const b = new THREE.Mesh(new THREE.ConeGeometry(2.2, 26, 24, 1, true), glow(i % 2 ? 0x3be0ff : 0xffc21a, 0.055)); b.geometry.translate(0, -13, 0); b.position.set(-15 + i * 10, 25, -6); root.add(b); beams.push(b); }
     // candle data (always dumping)
     const candles = []; let p = 100;
     for (let i = 0; i < 400; i++) { const o = p; const c = Math.max(3, p + (rng() - 0.64) * 7); candles.push({ o, c, h: Math.max(o, c) + rng() * 3, l: Math.min(o, c) - rng() * 3 }); p = c < 6 ? 100 : c; }
@@ -107,11 +174,15 @@ export default {
         const t = game.t; game.frameCount % 2 === 0 && drawScreens(t);
         const hype = game.hype;
         for (let k = 0; k < n; k++) {
-          const s = seats[k]; const b = (0.12 + 0.25 * hype) * Math.max(0, Math.sin(t * s.sp + s.ph));
-          dummy.position.set(s.x, s.y + b, s.z); dummy.updateMatrix(); bodies.setMatrixAt(k, dummy.matrix);
-          dummy.position.y += 0.62; dummy.updateMatrix(); heads.setMatrixAt(k, dummy.matrix);
+          const s = seats[k]; const wave = Math.sin(t * s.sp + s.ph); const b = (0.05 + 0.16 * hype) * Math.max(0, wave);
+          dummy.position.set(s.x, s.y + b, s.z); dummy.rotation.set(0, 0, Math.sin(t * 1.3 + s.phx) * 0.05); dummy.scale.setScalar(1);
+          dummy.updateMatrix(); fans.setMatrixAt(k, dummy.matrix);
+          const tw = s.phone ? 0.55 + 0.45 * Math.sin(t * 7 + s.tw) * Math.sin(t * 2.3 + s.tw * 2) : 0;
+          dummy.position.set(s.x + 0.36, s.y + b + 0.78, s.z + 0.12); dummy.scale.setScalar(Math.max(0.0001, tw)); dummy.rotation.set(0, 0, 0);
+          dummy.updateMatrix(); phones.setMatrixAt(k, dummy.matrix);
         }
-        bodies.instanceMatrix.needsUpdate = true; heads.instanceMatrix.needsUpdate = true;
+        fans.instanceMatrix.needsUpdate = true; phones.instanceMatrix.needsUpdate = true;
+
         beams.forEach((b, i) => { b.rotation.z = Math.sin(t * 0.6 + i * 1.7) * 0.45; b.rotation.x = 0.25 + Math.sin(t * 0.4 + i) * 0.15; });
         if (game.t >= H.next && H.phase === 'idle') { runtime.trigger(); }
         if (H.phase === 'warn') {

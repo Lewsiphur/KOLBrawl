@@ -248,7 +248,7 @@ export class Game {
     const scene = new THREE.Scene(); this.scene = scene;
     const pm = new THREE.PMREMGenerator(this.renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.5;
     const lights = { hemi: new THREE.HemisphereLight(0xffffff, 0x7fa8d0, 1.2), key: new THREE.DirectionalLight(0xfff4e6, 2.4), fill: new THREE.DirectionalLight(0xdbeeff, 0.8), rim: new THREE.DirectionalLight(0xffffff, 1.3) };
-    lights.key.castShadow = true; lights.key.shadow.mapSize.set(2048, 2048); Object.assign(lights.key.shadow.camera, { left: -24, right: 24, top: 18, bottom: -10, near: 1, far: 80 }); lights.key.shadow.bias = -0.0006;
+    lights.key.castShadow = true; lights.key.shadow.mapSize.set(2048, 2048); Object.assign(lights.key.shadow.camera, { left: -24, right: 24, top: 18, bottom: -10, near: 1, far: 80 }); lights.key.shadow.bias = -0.0004; lights.key.shadow.normalBias = 0.025; lights.key.shadow.radius = 4; // v3.6: softer shadow edges, no acne
     lights.fill.position.set(-10, 6, 8); lights.rim.position.set(-4, 10, -14); scene.add(lights.hemi, lights.key, lights.key.target, lights.fill, lights.rim); this.lights = lights;
     this.stage = getStage(o.stage); this.platforms = this.stage.platforms.map((p) => ({ ...p }));
     this.vfx = new VFX(scene);
