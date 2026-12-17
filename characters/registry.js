@@ -88,6 +88,23 @@ export const ROSTER = [
     finisher: { name: 'TODO Ultimate', title: 'ULTIMATE!', titleColor: '#6FA8E6', duration: 2.4, impact: 1.0,
       damage: 28, base: 24, growth: 0.12, angle: 45, range: 8, impactLocal: [0, 0, 0], fxSpace: 'world' },
   },
+  {
+    // PLACEHOLDER kit: special + ultimate are TODO (generic orb toss + generic slam). Built with characters/common/toy.js.
+    id: 'vo', name: 'Vo', short: 'VO', handle: '@vohvohh', portrait: 'assets/vo-pfp.jpg', color: '#1FB8A6',
+    module: './vo/vo.js', viewer: { hero: { target: 1.65, r: 7.2, h: 2.4 } }, placeholder: true,
+    scale: 0.9, height: 2.6, hurt: { y: 1.25, r: 1.0 },
+    stats: { weight: 100, walk: 7.6, air: 6.4, accel: 50, jump: 15.2, doubleJump: 13.2, gravity: 37, maxFall: 17.5 },
+    moves: {
+      jab: { type: 'melee', name: 'Quick Jab', startup: 5, active: 4, recovery: 10, damage: 4, angle: 40, base: 6, growth: 0.05,
+        hitbox: { x: 1.2, y: 1.5, r: 0.95 }, pose: { armR: [-1.5, 0, 0.3], spine: [0, -0.35, 0] } },
+      smash: { type: 'melee', name: 'Heel Kick', startup: 12, active: 5, recovery: 21, damage: 12.5, angle: 41, base: 9, growth: 0.12,
+        hitbox: { x: 1.7, y: 1.0, r: 1.2 }, windup: { legL: [0.6, 0, 0], spine: [-0.2, 0, 0] }, pose: { legL: [-1.5, 0, 0], spine: [-0.3, 0, 0], armL: [-0.6, 0, 1.0] } },
+      special: { type: 'projectile', name: 'TODO Special', startup: 10, active: 1, recovery: 18, damage: 6, angle: 30, base: 7, growth: 0.07,
+        speed: 16, life: 1.0, spawn: { x: 1.1, y: 1.6 }, r: 0.55, mesh: 'orb', pose: { armR: [-1.8, 0, 0.2], spine: [0.15, 0, 0] } },
+    },
+    finisher: { name: 'TODO Ultimate', title: 'ULTIMATE!', titleColor: '#1FB8A6', duration: 2.4, impact: 1.0,
+      damage: 28, base: 24, growth: 0.12, angle: 45, range: 8, impactLocal: [0, 0, 0], fxSpace: 'world' },
+  },
 ];
 export const getFighter = (id) => ROSTER.find((f) => f.id === id) || ROSTER[0];
 export const loadFighterModule = (entry) => import(new URL(entry.module, import.meta.url).href);

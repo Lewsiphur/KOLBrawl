@@ -101,3 +101,9 @@ Copy stages/ftx-arena.js, then edit its data block plus build()/hazard. Register
 ## v3.2.2: Toly cap text
 - "BP26" moved from the front of Toly's cap to the side panel of the crown (his left, +X), so it reads at an angle in the hero shot. The brim now has a stronger dad-hat curve (droops toward the tip and sides).
 - Rebuilt characters/toly/toly.glb and re-rendered previews/toly-hero.png.
+
+## v3.4: Vo
+- New fighter **Vo** (@vohvohh; picture from /workspace/kol-brawl/vohvohh-pfp.jpg, copied to assets/vo-pfp.jpg): characters/vo/vo.js, characters/vo/vo.glb, hero at previews/vo-hero.png.
+- Original vinyl-toy caricature inspired by the PFP vibe: golden cartoon pup, long floppy ears, big brown eyes with lashes, cream muzzle with a black nose and gentle smile, cheek spots, floating golden halo, teal zip jacket with a white collar lining and pink/white diagonal stripes, white sneakers with pink soles. No Avalanche logo or branding.
+- Placeholder special ("TODO Special") and ultimate ("TODO Ultimate" / "ULTIMATE!"). Flagged placeholder: true. Selectable in play.html and the viewer (index.html?char=vo).
+- Roster entries can set viewer: { hero: {...} } to override the viewer's hero framing (Vo uses a wider framing so the halo fits).
