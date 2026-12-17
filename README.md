@@ -173,3 +173,9 @@ Tools: `node tools/test-fighters.mjs [align|func|match|all] [ids]` (headless che
 - Moves: Jawline Jab, Mewing Uppercut, special Qubit Flick (throws a glowing cyan qubit orb with violet rings; new 'qubit' projectile mesh in game/engine.js). Ultimate: Quantum Supremacy -> "DECOHERED!" (slicks his hair back, holographic qubits orbit him, then a finger snap collapses a superposition burst on the target).
 - Portrait: assets/quantum-clavicular-pfp.png, an original crop of his hero render (no reference photo exists).
 - Registered in characters/registry.js, so he is selectable in play.html and via index.html?char=quantum-clavicular.
+
+## v3.13.0: Bitcoin Little Pump
+- New fighter **Bitcoin Little Pump** (original parody persona, no X handle; not based on any real person, no logos): characters/bitcoin-little-pump/bitcoin-little-pump.js, characters/bitcoin-little-pump/bitcoin-little-pump.glb, hero at previews/bitcoin-little-pump-hero.png. An ironic "dump instead of pump" hype character: hyped open-mouth grin, spiky dark hair under a red candle-shaped cap with a wick, a bright crimson quilted puffer jacket with dark wick stripes and a glowing red downward arrow, an orange-gold chain with a plain coin medallion, and chunky white sneakers with red soles.
+- Moves: Hype Jab, Candle Slam, special Dump Candle (throws a small red candlestick; new 'candle' projectile mesh in game/engine.js). Ultimate: Red Candle Dump -> "DUMPED!" (hypes up pumping his arms, leaps as red candles rain down, then slams as a huge red candle crashes onto the target with a downward-arrow burst).
+- Portrait: assets/bitcoin-little-pump-pfp.png, cropped from his hero render.
+- Registered in characters/registry.js, so he is selectable in play.html and via index.html?char=bitcoin-little-pump.

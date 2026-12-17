@@ -48,6 +48,11 @@ function makeProjectileMesh(kind) {
     const rm = new THREE.MeshBasicMaterial({ color: 0xB79BFF });
     const q1 = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.018, 6, 32), rm); q1.rotation.x = 1.1; g.add(q1);
     const q2 = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.018, 6, 32), rm); q2.rotation.set(1.1, 1.2, 0); g.add(q2);
+  } else if (kind === 'candle') { // Bitcoin Little Pump: a small red candlestick with dark wicks
+    const rm = new THREE.MeshStandardMaterial({ color: 0xE0263A, emissive: 0x8A0E20, emissiveIntensity: 0.5, roughness: 0.4 }), wm = new THREE.MeshStandardMaterial({ color: 0x2A1A1E, roughness: 0.6 });
+    g.add(new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.5, 0.3), rm));
+    for (const sy of [1, -1]) { const k = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.24, 6), wm); k.position.y = sy * 0.36; g.add(k); }
+    g.rotation.z = 0.3;
   } else g.add(new THREE.Mesh(new THREE.SphereGeometry(0.4, 16, 12), new THREE.MeshBasicMaterial({ color: 0x9ffff0 })));
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   return g;
