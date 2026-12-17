@@ -20,7 +20,7 @@ canvas{display:block}
 #ui button,#ui a{font:inherit;font-size:14px;padding:8px 12px;border:3px solid #111;border-radius:8px;background:var(--accent);cursor:pointer;color:#111;text-decoration:none}
 #ui a.on{background:#111;color:#fff}
 #ui .sep{width:10px}
-body.capture #ui{display:none}
+body.capture #ui,body.capture #playlink{display:none}
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
 </head><body>
@@ -28,13 +28,14 @@ body.capture #ui{display:none}
 <div id="callout"><span id="cname"></span><small id="csub"></small></div>
 <div id="plate"><img id="pfp" alt=""><div><div class="n" id="pname"></div><div class="h" id="phandle"></div></div></div>
 <div id="move">IDLE</div>
-<div id="ui"><a data-char="rex">Rex</a><a data-char="frisk">Frisk</a><span class="sep"></span>
+<div id="ui"><span id="chars" style="display:contents"></span><span class="sep"></span>
 <button data-c="idle">Idle</button><button data-c="run">Run</button><button data-c="jump">Jump</button><button data-c="finisher">Finisher</button><button data-c="timeline">Preview loop</button><button id="glb">Download GLB</button></div>
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+import { ROSTER } from './characters/registry.js';
 
 // ---- fighter registry ----
 const REG = {
@@ -45,6 +46,12 @@ const REG = {
     titleColor: '#3BFFE0', titleGlow: 'rgba(155,107,255,.95)', accent: '#3BFFE0', edge: 0x9b6bff, under: 0x3a1430,
     hero: { target: 1.5, r: 6.6, h: 2.2 }, video: { target: 1.45, r: 8.6, rFin: 10.4, h: 2.4 } },
 };
+// every other roster fighter gets viewer defaults from characters/registry.js (optional entry.viewer overrides)
+for (const e of ROSTER) if (!REG[e.id]) { const v = e.viewer || {};
+  REG[e.id] = { module: './characters/' + e.module.replace('./', ''), pfp: e.portrait, bg: v.bg || '#34406E', title: e.finisher.title, titleColor: e.finisher.titleColor,
+    titleGlow: v.titleGlow || 'rgba(255,255,255,.6)', accent: e.color, edge: parseInt(e.color.slice(1), 16), under: v.under ?? 0x1c2236,
+    hero: v.hero || { target: 1.5, r: 6.6, h: 2.2 }, video: v.video || { target: 1.45, r: 8.6, rFin: 10.4, h: 2.4 } }; }
+document.getElementById('chars').innerHTML = ROSTER.map((e) => '<a data-char="' + e.id + '">' + (e.short || e.name) + '</a>').join('');
 const params = new URLSearchParams(location.search);
 const capture = params.has('capture');
 const charId = REG[params.get('char')] ? params.get('char') : 'rex';
@@ -208,5 +215,5 @@ if (!capture) {
     renderer.render(scene, camera); camera.position.copy(base);
   });
 }
-</script><a href="play.html" style="position:fixed;right:14px;bottom:14px;z-index:20;padding:10px 16px;border-radius:10px;background:#ffcc33;color:#111;font:700 14px system-ui;text-decoration:none">▶ Play KOL Brawl</a>
+</script><a id="playlink" href="play.html" style="position:fixed;right:14px;bottom:14px;z-index:20;padding:10px 16px;border-radius:10px;background:#ffcc33;color:#111;font:700 14px system-ui;text-decoration:none">▶ Play KOL Brawl</a>
 </body></html>

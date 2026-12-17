@@ -65,3 +65,14 @@ Copy stages/ftx-arena.js, then edit its data block plus build()/hazard. Register
     node tools/render-gameplay.mjs stills   # previews/stage-*.png (1600x900)
     node tools/render-gameplay.mjs video    # previews/gameplay-preview.mp4 (scripted director, deterministic seed)
 
+
+
+## v3.1: FrankDGods + shared toy builder
+- New fighter **FrankDGods** (@FrankDGods): characters/frankdgods/frankdgods.js, GLB, hero at previews/frankdgods-hero.png. Original vinyl-toy caricature: bleached tight curls, mustache, sleepy smug lids, blue tee, stacked bead necklaces.
+- His **special (TODO Special)** and **ultimate (TODO Ultimate / "ULTIMATE!")** are clearly marked PLACEHOLDERS: a generic orb toss and a generic leap-slam with a shockwave and light pillar. Entries flagged placeholder: true in the registry.
+- **characters/common/toy.js** is a shared builder: makeToyFighter(spec) builds a rigged big-headed toy (same node names as Rex/Frisk) from a spec. The spec sets colors, hair style (curly / crop / wavy / buzz / swept / messy), outfit (tee / henley / suit / vest / hoodie / jacket), face (lids, mustache, beard, stubble, glasses...), necklaces, and an extras(K) hook for props/hats. It also builds idle / run / jump / placeholder finisher / victory clips and a generic finisher VFX.
+- The index.html viewer and tools/render-previews.mjs now read the roster from characters/registry.js, so a new entry shows up in play.html, in the viewer (?char=<id>), and in the preview renderer with no extra wiring:
+
+      node tools/render-previews.mjs frankdgods hero   # previews/frankdgods-hero.png
+      node tools/render-previews.mjs frankdgods glb    # characters/frankdgods/frankdgods.glb
+

@@ -1,5 +1,5 @@
 // Deterministic preview renderer: headless Chrome + ffmpeg.
-// usage: node tools/render-previews.mjs <rex|frisk> [hero|glb|video|frames|all]
+// usage: node tools/render-previews.mjs <roster id> [hero|glb|video|frames|all]  (ids come from characters/registry.js)
 import puppeteer from 'puppeteer-core';
 import { spawn, execFileSync } from 'node:child_process';
 import fs from 'node:fs'; import path from 'node:path';
@@ -8,6 +8,8 @@ const CHARS = {
   rex: { glb: 'characters/lewtenant-rex/lewtenant-rex.glb', prefix: 'previews/lewtenant-rex' },
   frisk: { glb: 'characters/frisk/frisk.glb', prefix: 'previews/frisk' },
 };
+const { ROSTER } = await import('data:text/javascript,' + encodeURIComponent(fs.readFileSync(path.join(ROOT, 'characters/registry.js'), 'utf8')));
+for (const e of ROSTER) if (!CHARS[e.id]) CHARS[e.id] = { glb: 'characters/' + e.module.replace('./', '').replace(/\.js$/, '.glb'), prefix: 'previews/' + e.id };
 const char = process.argv[2]; const what = process.argv[3] || 'all';
 if (!CHARS[char]) { console.error('usage: node tools/render-previews.mjs <' + Object.keys(CHARS).join('|') + '> [hero|glb|video|frames|all]'); process.exit(1); }
 const out = CHARS[char];
