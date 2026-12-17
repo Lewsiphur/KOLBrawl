@@ -87,3 +87,7 @@ Copy stages/ftx-arena.js, then edit its data block plus build()/hazard. Register
 - Original vinyl-toy caricature built with characters/common/toy.js: black bucket hat, yellow bandana mask over nose/mouth with a pointed drape, messy dark hair with violet fringe, purple eyes, black techwear jacket with collar flares and a harness strap with small neon tabs. No Solana "S" mark, logo or text.
 - Placeholder special ("TODO Special", generic orb toss) and ultimate ("TODO Ultimate" / "ULTIMATE!", generic leap-slam). Flagged placeholder: true.
 - Selectable in play.html and the viewer (index.html?char=toly).
+
+## v3.2.1: Toly cap
+- Toly's black bucket hat is replaced by a black dad hat / sports cap with a curved front brim, worn forward so his eyes show, with "BP26" text on the side of the crown. The yellow bandana and black techwear jacket are unchanged.
+- Rebuilt characters/toly/toly.glb and re-rendered previews/toly-hero.png.

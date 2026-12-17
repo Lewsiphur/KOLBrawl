@@ -1,8 +1,8 @@
-// Toly (@toly): original vinyl-toy caricature inspired by the PFP vibe: black bucket hat, yellow bandana mask over nose/mouth,
+// Toly (@toly): original vinyl-toy caricature inspired by the PFP vibe: black dad hat with BP26, yellow bandana mask over nose/mouth,
 // messy dark hair with violet fringe, purple eyes, black techwear jacket with an open collar. No logos, no "S" mark, no text.
 // Special + ultimate are PLACEHOLDERS (TODO: design later).
 import * as THREE from 'three';
-import { makeToyFighter } from '../common/toy.js';
+import { makeToyFighter, canvasTex } from '../common/toy.js';
 
 function tolyExtras(K) {
   const { mat, mesh, nodes, R } = K, h = nodes.head;
@@ -14,13 +14,19 @@ function tolyExtras(K) {
   mesh(new THREE.SphereGeometry(0.515, 36, 16, Math.PI * 1.12, Math.PI * 0.76, 0, Math.PI * 0.72), hair, hn, [0, 0.0, -0.04], [0, 0, 0], [1.02, 1.06, 1.0], 0.025);
   for (const [x, m, l] of [[-0.3, violet, 0.3], [-0.16, hair, 0.26], [-0.02, violet, 0.32], [0.12, hair, 0.24], [0.26, violet, 0.3]]) mesh(new THREE.ConeGeometry(0.07, l, 7), m, hn, [x, 0.26 - l * 0.35, 0.44], [2.75, 0, -x * 1.6], [1, 1, 0.55]);
   for (const sx of [1, -1]) { mesh(new THREE.SphereGeometry(0.13, 14, 10), hair, hn, [sx * 0.5, 0.05, -0.08], [0, 0, 0], [0.7, 1.4, 1]); mesh(new THREE.ConeGeometry(0.08, 0.3, 7), hair, hn, [sx * 0.52, -0.14, 0.02], [0, 0, sx * 0.35]); }
-  // black bucket hat: crown + flared brim, tilted slightly
-  const hg = new THREE.Group(); hg.rotation.set(-0.06, 0, 0.1); h.add(hg);
-  mesh(new THREE.CylinderGeometry(0.47, 0.56, 0.46, 36), hat, hg, [0, 1.0, -0.03], [0, 0, 0], [1, 1, 1.0], 0.03);
-  mesh(new THREE.SphereGeometry(0.47, 36, 12, 0, Math.PI * 2, 0, Math.PI / 2), hat, hg, [0, 1.21, -0.03], [0, 0, 0], [1, 0.45, 1], 0.03);
-  mesh(new THREE.CylinderGeometry(0.58, 0.8, 0.16, 40, 1, true), hat, hg, [0, 0.72, 0.0], [0, 0, 0], [1, 1, 1.02], 0.03);
-  mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.03, 40), hat, hg, [0, 0.645, 0.0], [0, 0, 0], [1, 1, 1.02]);
-  mesh(new THREE.TorusGeometry(0.565, 0.025, 8, 40), mat(0x2a2a34), hg, [0, 0.8, -0.03], [Math.PI / 2, 0, 0]);
+  // black dad hat / sports cap: rounded crown, curved front brim worn forward (eyes stay visible), "BP26" text on the side
+  const hg = new THREE.Group(); hg.rotation.set(-0.12, 0, 0.04); hg.position.set(0, 0.1, -0.04); h.add(hg);
+  mesh(new THREE.SphereGeometry(0.55, 40, 22, 0, Math.PI * 2, 0, Math.PI * 0.5), hat, hg, [0, 0.62, -0.02], [0, 0, 0], [1.0, 0.82, 1.0], 0.025);
+  mesh(new THREE.SphereGeometry(0.04, 12, 8), hat, hg, [0, 1.07, -0.02]);
+  // curved brim: a shallow partial cylinder, front half, bent down at the tip
+  const brim = mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.03, 36, 1, false, -Math.PI * 0.5 - 0.25, Math.PI + 0.5), hat, hg, [0, 0.64, 0.2], [0.1, 0, 0], [1.0, 1, 1.15], 0.03);
+  // panel seams
+  for (let i = 0; i < 6; i++) { const a2 = (i / 6) * Math.PI * 2; mesh(new THREE.TorusGeometry(0.552, 0.006, 6, 30, Math.PI * 0.5), mat(0x2a2a34), hg, [0, 0.62, -0.02], [0, a2, 0], [1.0, 0.82, 1.0]); }
+  // "BP26" on the side of the crown (character's left, +X), light grey
+  const txt = canvasTex(256, 96, (g) => { g.clearRect(0, 0, 256, 96); g.fillStyle = '#d8dce6'; g.font = 'italic 900 70px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('BP26', 128, 52); });
+  const tm = new THREE.MeshBasicMaterial({ map: txt, transparent: true, depthWrite: false });
+  const side = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.556, 0.24, 24, 1, true, -0.1, 0.8), tm);
+  side.scale.set(1.0, 1, 1.0); side.position.set(0, 0.8, -0.02); side.rotation.z = -0.05; hg.add(side);
   // yellow bandana mask: wrapped fabric covering nose/mouth, pointed drape down the neck
   mesh(new THREE.SphereGeometry(0.53, 40, 16, Math.PI * 0.5 - 1.35, 2.7, Math.PI * 0.55, Math.PI * 0.3), yellow, h, [0, 0.5, 0.01], [0, 0, 0], [1.0, 1.06, 0.98], 0.03);
   mesh(new THREE.SphereGeometry(0.37, 32, 14, Math.PI * 0.5 - 1.3, 2.6, Math.PI * 0.38, Math.PI * 0.5), yellow, h, [0, 0.27, 0.13], [0.2, 0, 0], [1.05, 0.82, 1.02]);
