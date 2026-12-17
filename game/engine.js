@@ -43,16 +43,6 @@ function makeProjectileMesh(kind) {
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 10), nm); head.scale.set(1.2, 0.85, 0.7); head.position.set(-0.08, -0.18, 0); g.add(head);
     const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.5, 8), nm); stem.position.set(0.07, 0.05, 0); g.add(stem);
     const flag = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.08, 0.05), nm); flag.position.set(0.16, 0.26, 0); flag.rotation.z = -0.4; g.add(flag);
-  } else if (kind === 'qubit') { // Quantum Clavicular: a glowing cyan qubit orb with violet orbit rings
-    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.2, 18, 12), new THREE.MeshStandardMaterial({ color: 0x39E6FF, emissive: 0x18B8E0, emissiveIntensity: 1.2, roughness: 0.25 })));
-    const rm = new THREE.MeshBasicMaterial({ color: 0xB79BFF });
-    const q1 = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.018, 6, 32), rm); q1.rotation.x = 1.1; g.add(q1);
-    const q2 = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.018, 6, 32), rm); q2.rotation.set(1.1, 1.2, 0); g.add(q2);
-  } else if (kind === 'candle') { // Bitcoin Little Pump: a small red candlestick with dark wicks
-    const rm = new THREE.MeshStandardMaterial({ color: 0xE0263A, emissive: 0x8A0E20, emissiveIntensity: 0.5, roughness: 0.4 }), wm = new THREE.MeshStandardMaterial({ color: 0x2A1A1E, roughness: 0.6 });
-    g.add(new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.5, 0.3), rm));
-    for (const sy of [1, -1]) { const k = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.24, 6), wm); k.position.y = sy * 0.36; g.add(k); }
-    g.rotation.z = 0.3;
   } else if (kind === 'bag') { // Easy Eats Bodega: a brown paper takeout bag
     g.add(new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.5, 0.26), new THREE.MeshStandardMaterial({ color: 0xC8965A, roughness: 0.85 })));
     const fl = new THREE.Mesh(new THREE.BoxGeometry(0.43, 0.09, 0.27), new THREE.MeshStandardMaterial({ color: 0xB5824A, roughness: 0.85 })); fl.position.y = 0.23; g.add(fl);

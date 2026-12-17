@@ -184,3 +184,8 @@ Tools: `node tools/test-fighters.mjs [align|func|match|all] [ids]` (headless che
 - New fighter **Easy Eats Bodega** (@NotSoEasyMoney; picture from /workspace/kol-brawl/notsoeasymoney-pfp.jpg, copied to assets/easy-eats-bodega-pfp.jpg): characters/easy-eats-bodega/easy-eats-bodega.js, characters/easy-eats-bodega/easy-eats-bodega.glb, hero at previews/easy-eats-bodega-hero.png. Built with the shared toy builder: a fluffy white cartoon dog with floppy ears, big blue eyes, a black nose and tongue out, wearing a yellow Hawaiian shirt with red and blue flowers and blue pants.
 - Moves: Paw Swat, Bodega Bonk, special Bodega Bag (throws a brown paper takeout bag; new 'bag' projectile mesh in game/engine.js). Ultimate: Bodega Run -> "EASY EATS!" (happy pant, a spin dash, then tosses a giant bodega bag that bursts into snacks over the target).
 - Registered in characters/registry.js, so he is selectable in play.html and via index.html?char=easy-eats-bodega.
+
+## v3.15.0: Removed Quantum Clavicular and Bitcoin Little Pump
+- Removed fighters **Quantum Clavicular** (v3.12.0) and **Bitcoin Little Pump** (v3.13.0): deleted characters/quantum-clavicular/, characters/bitcoin-little-pump/, their hero previews and portrait crops, and both entries in characters/registry.js.
+- Removed their 'qubit' and 'candle' projectile meshes from game/engine.js. The v3.12.0 and v3.13.0 notes above are kept as history only; those files no longer exist.
+- Roster is now 12: Lewtenant Rex, Frisk, FrankDGods, Toly, Loshmi, Vo, Threadguy, Razmer, Ansem, Raj Gokal, Bandit, Easy Eats Bodega.
