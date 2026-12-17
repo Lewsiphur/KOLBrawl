@@ -259,6 +259,33 @@ export const ROSTER = [
       damage: 30, base: 26, growth: 0.12, angle: 48, range: 10, radius: 3.2, targeted: true, impactLocal: [0, 0, 0], fxSpace: 'world',
       cam: [[0, 7, 0.6, 0], [0.8, 9, 1.8, 0], [1.4, 10.5, 1.2, 0.55], [1.8, 9.5, 0.4, 0.85]] },
   },
+  {
+    id: 'macy', name: 'Macy', short: 'MACY', handle: '', portrait: 'assets/macy-pfp.jpg', color: '#FF6EC7',
+    module: './macy/macy.js', viewer: { hero: { target: 1.65, r: 7.2, h: 2.4 } },
+    scale: 0.9, height: 2.6, hurt: { y: 1.25, r: 1.0 },
+    stats: { weight: 94, walk: 7.9, air: 6.7, accel: 52, jump: 15.5, doubleJump: 13.5, gravity: 37, maxFall: 17.5 },
+    moves: {
+      jab: { type: 'melee', name: 'Brush Flick', startup: 4, active: 4, recovery: 10, damage: 4, angle: 40, base: 6, growth: 0.05, lunge: 0.25,
+        hitbox: { x: 1.15, y: 1.15, r: 0.88 }, limb: 'handR',
+        windup: { armR: [0.4, 0, -0.5], spine: [0.05, -0.4, 0] },
+        pose: { armR: [-1.6, 0, 0.35], spine: [0.15, 0.55, 0], root: [0, 0.25, 0], head: [0, -0.25, 0] },
+        follow: { armR: [-1.2, 0, 0.45], spine: [0.1, 0.4, 0], root: [0, 0.15, 0] } },
+      smash: { type: 'melee', name: 'Canvas Slam', startup: 12, active: 5, recovery: 21, damage: 13, angle: 42, base: 9.5, growth: 0.12, lunge: 0.32,
+        hitbox: { x: 1.15, y: 1.15, r: 0.95 }, limb: 'handR',
+        windup: { armR: [0.35, 0, -1.2], armL: [0.25, 0, 0.7], spine: [0, -0.6, 0], root: [0, -0.35, 0] },
+        pose: { armR: [-1.65, 0, 1.15], armL: [-1.0, 0, -0.5], spine: [0.15, 0.8, 0], root: [0, 0.45, 0] },
+        follow: { armR: [-1.2, 0, 1.35], spine: [0.08, 0.9, 0], root: [0, 0.55, 0] } },
+      special: { type: 'projectile', name: 'Paint Splash', startup: 9, active: 1, recovery: 18, damage: 7, angle: 35, base: 7, growth: 0.07,
+        speed: 15.5, life: 1.1, spawn: { x: 1.0, y: 1.6 }, r: 0.45, mesh: 'paint',
+        windup: { armR: [-2.3, 0, -0.25], spine: [-0.15, 0, 0], head: [-0.15, 0, 0] },
+        pose: { armR: [-1.35, 0, 0.3], spine: [0.3, 0, 0] },
+        follow: { armR: [-0.8, 0, 0.4], spine: [0.15, 0, 0] } },
+    },
+    // Powerpuff Trio: Macy sweeps her paintbrush and summons three tiny vinyl-toy chibi superheroines (pink, baby-blue, lime-green) with glowing ribbons
+    finisher: { name: 'Powerpuff Trio', title: 'SUGAR & SPICE!', titleColor: '#FF6EC7', duration: 3.2, impact: 1.8,
+      damage: 30, base: 26, growth: 0.12, angle: 50, range: 10, radius: 3.3, targeted: true, impactLocal: [0, 0, 0], fxSpace: 'world',
+      cam: [[0, 7, 0.6, 0], [0.8, 9, 1.8, 0], [1.4, 10.5, 1.2, 0.55], [1.8, 9.5, 0.4, 0.85]] },
+  },
 ];
 export const getFighter = (id) => ROSTER.find((f) => f.id === id) || ROSTER[0];
 export const loadFighterModule = (entry) => import(new URL(entry.module, import.meta.url).href);

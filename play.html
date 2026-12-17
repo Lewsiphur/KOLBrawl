@@ -13,7 +13,7 @@ canvas{display:block}
 .modes{display:flex;border:.35vh solid #111;border-radius:1.2vh;overflow:hidden;transform:skewX(-10deg)}
 .modes button{font:inherit;font-size:2.4vh;padding:.7vh 2.6vh;border:0;background:#1c2448;color:#9aa6d6;cursor:pointer;font-style:italic}
 .modes button.on{background:#FFC21A;color:#111}
-.grid{position:relative;display:grid;grid-template-columns:repeat(6,14.2vh);gap:1vh}
+.grid{position:relative;display:grid;grid-template-columns:repeat(7,13.4vh);gap:1vh}
 .fc{position:relative;background:linear-gradient(160deg,#1d2650,#10152c);border:.35vh solid #2a3566;border-radius:1.1vh;padding:.6vh;cursor:pointer;transform:skewX(-4deg)}
 .fc img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:.7vh;display:block}
 .fc .nm{font-size:1.35vh;margin-top:.5vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -173,7 +173,7 @@ function refresh() {
 build();
 function navSelect(slot, dx, dy) {
   if (sel.types[slot] === 'off') sel.types[slot] = slot === 0 ? 'human' : 'cpu';
-  const i = ROSTER.findIndex((r) => r.id === sel.picks[slot]), n = ROSTER.length; let j = i + dx + dy * 6;
+  const i = ROSTER.findIndex((r) => r.id === sel.picks[slot]), n = ROSTER.length; let j = i + dx + dy * 7;
   j = ((j % n) + n) % n; sel.picks[slot] = ROSTER[j].id; refresh();
 }
 

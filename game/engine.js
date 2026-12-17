@@ -46,6 +46,12 @@ function makeProjectileMesh(kind) {
   } else if (kind === 'bag') { // Easy Eats Bodega: a brown paper takeout bag
     g.add(new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.5, 0.26), new THREE.MeshStandardMaterial({ color: 0xC8965A, roughness: 0.85 })));
     const fl = new THREE.Mesh(new THREE.BoxGeometry(0.43, 0.09, 0.27), new THREE.MeshStandardMaterial({ color: 0xB5824A, roughness: 0.85 })); fl.position.y = 0.23; g.add(fl);
+  } else if (kind === 'paint') { // Macy: colorful pink/cyan/gold glossy paint-glob splash
+    const gm = (c) => new THREE.MeshPhysicalMaterial({ color: c, emissive: c, emissiveIntensity: 0.35, roughness: 0.15, clearcoat: 1 });
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 12), gm(0xFF5EB8)));
+    const c1 = new THREE.Mesh(new THREE.SphereGeometry(0.18, 14, 10), gm(0x3BE4FF)); c1.position.set(-0.18, 0.14, 0.06); g.add(c1);
+    const c2 = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 10), gm(0xFFD43B)); c2.position.set(0.16, -0.13, -0.05); g.add(c2);
+    const c3 = new THREE.Mesh(new THREE.SphereGeometry(0.10, 10, 8), gm(0xFF6EC7)); c3.position.set(-0.28, -0.12, 0.04); g.add(c3);
   } else g.add(new THREE.Mesh(new THREE.SphereGeometry(0.4, 16, 12), new THREE.MeshBasicMaterial({ color: 0x9ffff0 })));
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   return g;
