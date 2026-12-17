@@ -32,6 +32,9 @@ function makeProjectileMesh(kind) {
   } else if (kind === 'paper') { // Threadguy: a crumpled paper ball (Hot Take)
     const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.3, 1), new THREE.MeshStandardMaterial({ color: 0xF1EEE6, roughness: 0.85, flatShading: true }));
     const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const k = 0.82 + ((i * 37) % 10) / 28; p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k); } m.geometry.computeVertexNormals(); g.add(m);
+  } else if (kind === 'cork') { // Razmer: a flying wine cork with a small red wine trail puff
+    g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.36, 14), new THREE.MeshStandardMaterial({ color: 0xC9A06A, roughness: 0.85 })).rotateZ(Math.PI / 2));
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.155, 0.08, 14), new THREE.MeshStandardMaterial({ color: 0x6E1024, roughness: 0.5 })); cap.rotation.z = Math.PI / 2; cap.position.x = -0.2; g.add(cap);
   } else g.add(new THREE.Mesh(new THREE.SphereGeometry(0.4, 16, 12), new THREE.MeshBasicMaterial({ color: 0x9ffff0 })));
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   return g;

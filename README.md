@@ -147,3 +147,8 @@ Tools: `node tools/test-fighters.mjs [align|func|match|all] [ids]` (headless che
 - New fighter **Threadguy** (@notthreadguy; picture from /workspace/kol-brawl/Threadguy-pfp.jpg, copied to assets/threadguy-pfp.jpg): characters/threadguy/threadguy.js, characters/threadguy/threadguy.glb, hero at previews/threadguy-hero.png. Built with the shared toy builder: tousled, voluminous light-brown wavy hair, brown mustache, light stubble, grey suit over a white shirt with a dark tie.
 - Moves: Quote Jab, Mic Drop Kick, special Hot Take (throws a crumpled paper ball; new 'paper' projectile mesh in game/engine.js). Ultimate: Thread Drop -> "RATIOED!" (adjusts his tie, types in the air, then points as a stack of reply posts slams the target with a ratio burst).
 - Registered in characters/registry.js, so he is selectable in play.html and via index.html?char=threadguy.
+
+## v3.8.0: Razmer
+- New fighter **Razmer** (@rasmr_eth; picture from /workspace/kol-brawl/Razmer-pfp.jpg, copied to assets/razmer-pfp.jpg): characters/razmer/razmer.js, characters/razmer/razmer.glb, hero at previews/razmer-hero.png. Built with the shared toy builder: short dark tousled hair, thick dark brows, light stubble, charcoal henley with a buttoned placket, silver chain bracelet, and a glass of red wine in his right hand.
+- Moves: Swirl Jab (left hand), Sommelier Kick, special Cork Pop (fires a flying cork; new 'cork' projectile mesh in game/engine.js). Ultimate: Vintage Reserve -> "CHEERS!" (swirls the glass, raises a toast, then tips it as a giant wave of red wine crashes onto the target).
+- Registered in characters/registry.js, so he is selectable in play.html and via index.html?char=razmer.
